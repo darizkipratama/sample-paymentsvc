@@ -1,6 +1,7 @@
 package main
 
 import (
+	"ahsan_payverificator/businesslayer"
 	"ahsan_payverificator/database"
 	"ahsan_payverificator/routes"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	"github.com/lovoo/goka"
 )
 
 func main() {
@@ -41,6 +43,15 @@ func main() {
 
 		return
 	})
+
+	//Kafka Initialization
+	var requestInbox goka.Stream
+	var ahsanGroup goka.Group
+
+	requestInbox = "request-payment-in"
+	ahsanGroup = "ahsan-payment"
+
+	go businesslayer.RunProcessor(requestInbox, ahsanGroup)
 	server.Logger.Fatal(server.Start(":1200"))
 
 }
