@@ -3,13 +3,15 @@ package routes
 import (
 	"ahsan_payverificator/common"
 	mootapools "ahsan_payverificator/moota_pools"
+	MootaPoolsDelivery "ahsan_payverificator/moota_pools/delivery/http"
 
 	"github.com/labstack/echo/v4"
 )
 
-func DefineApiRoute(e *echo.Echo) {
+func DefineApiRoute(e *echo.Echo,
+	mpUsecase mootapools.Usecase) {
 	controllers := []common.Controller{
-		mootapools.MootaPoolsController{},
+		MootaPoolsDelivery.MootaPoolsController{MPoolUsecase: mpUsecase},
 		// blogs.BlogsController{},
 	}
 	var routes []common.Route

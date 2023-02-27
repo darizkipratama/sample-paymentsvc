@@ -3,6 +3,8 @@ package main
 import (
 	"ahsan_payverificator/businesslayer"
 	"ahsan_payverificator/database"
+	mootapoolsRepo "ahsan_payverificator/moota_pools/repository"
+	mootapoolsUsecase "ahsan_payverificator/moota_pools/usecase"
 	"ahsan_payverificator/routes"
 	"fmt"
 	"log"
@@ -32,7 +34,13 @@ func main() {
 	api := echo.New()
 	// api.Use(middleware.Logger())
 
-	routes.DefineApiRoute(api)
+	//initializatio of repository
+	mootapoolRepo := mootapoolsRepo.NewDbMootaRepository(db)
+
+	//initializaiton of usecase
+	mootapoolusecase := mootapoolsUsecase.NewDbMootaPoolUsecase(mootapoolRepo)
+
+	routes.DefineApiRoute(api, mootapoolusecase)
 	server := echo.New()
 	server.Any("/*", func(c echo.Context) (err error) {
 		req := c.Request()

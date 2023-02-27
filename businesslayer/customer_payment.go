@@ -2,7 +2,7 @@ package businesslayer
 
 import (
 	"ahsan_payverificator/database"
-	"ahsan_payverificator/transaction_pools/models"
+	"ahsan_payverificator/models"
 	"encoding/json"
 	"log"
 	"time"
@@ -37,5 +37,9 @@ func processNewPaymentRequest(jsonMessage string) {
 
 	db := database.GetInstance()
 	db.Create(&transactionPools)
+
+}
+
+func ValidateTransferRequest(TransferReq string) {
 
 }

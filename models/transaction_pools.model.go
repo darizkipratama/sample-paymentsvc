@@ -9,9 +9,11 @@ import (
 
 type TransactionPools struct {
 	models.Base
-	AhsanId         uuid.UUID
+	AhsanId         uuid.UUID `gorm:"index"`
 	CustomerId      uuid.UUID
 	Price           uint
+	TransactionTyps string
 	TransactionDate time.Time
+	ExpiredDate     time.Time
 	CheckingDate    time.Time
 }
