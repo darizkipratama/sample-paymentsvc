@@ -1,6 +1,8 @@
 package main
 
 import (
+	"ahsan_payverificator/businesslayer"
+	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
 	mootapoolsRepo "ahsan_payverificator/moota_pools/repository"
 	mootapoolsUsecase "ahsan_payverificator/moota_pools/usecase"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	"github.com/lovoo/goka"
 )
 
 func main() {
@@ -58,13 +61,32 @@ func main() {
 	})
 
 	//Kafka Initialization
-	// var requestInbox goka.Stream
-	// var ahsanGroup goka.Group
+	var tmc *goka.TopicManagerConfig
+	var requestInbox goka.Stream
+	var ahsanGroup goka.Group
 
-	// requestInbox = "request-payment-in"
-	// ahsanGroup = "ahsan-payment"
+	requestInbox = "request-payment-in"
+	ahsanGroup = "ahsan-payment"
+	config := config.KafkaNew().(*config.KafkaConfig)
 
-	// go businesslayer.RunProcessor(requestInbox, ahsanGroup)
+	tmc = goka.NewTopicManagerConfig()
+	tmc.Table.Replication = 1
+	tmc.Stream.Replication = 1
+	tm, err := goka.NewTopicManager(config.KafkaBrokers, goka.DefaultConfig(), tmc)
+	if err != nil {
+		log.Fatalf("error creating topic manager: %v", tm)
+	}
+	defer tm.Close()
+
+	err = tm.EnsureStreamExists(string(requestInbox), 8)
+	if err != nil {
+		log.Printf("Error creating kafka topic %s: %v", requestInbox, err)
+	}
+
+	init := make(chan struct{})
+
+	go businesslayer.RunProcessor(requestInbox, ahsanGroup, init, tmc)
+
 	server.Logger.Fatal(server.Start(":1200"))
 
 }

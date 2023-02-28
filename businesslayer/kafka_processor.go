@@ -2,6 +2,7 @@ package businesslayer
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -13,41 +14,41 @@ import (
 	"ahsan_payverificator/config"
 )
 
-var tmc *goka.TopicManagerConfig
+// var tmc *goka.TopicManagerConfig
 
-func RunProcessor(topic goka.Stream, group goka.Group) {
-	tmc = goka.NewTopicManagerConfig()
-	tmc.Table.Replication = 1
-	tmc.Stream.Replication = 1
-
+func RunProcessor(topic goka.Stream, group goka.Group, init chan struct{}, tmc *goka.TopicManagerConfig) {
 	cb := func(ctx goka.Context, msg interface{}) {
-		var message string
+		// var message string
 		if val := ctx.Value(); val != nil {
-			message = val.(string)
+			log.Debug("Received: %s", msg.(string))
 		}
-		log.Debug("Received: %s", message)
-		processNewPaymentRequest(msg.(string))
-		log.Info("Processed New Message Request: %s", message)
+		fmt.Println("Received: %s", msg.(string))
+		// processNewPaymentRequest(msg.(string))
+		// log.Info("Processed New Message Request: %s", message)
 	}
 
 	config := config.KafkaNew().(*config.KafkaConfig)
 
 	log.Debug("Define Group")
+
 	g := goka.DefineGroup(group,
 		goka.Input(topic, new(codec.String), cb),
 		goka.Persist(new(codec.String)),
 	)
 
 	log.Debug("Fork Process")
+
 	p, err := goka.NewProcessor(config.KafkaBrokers,
 		g,
 		goka.WithTopicManagerBuilder(goka.TopicManagerBuilderWithTopicManagerConfig(tmc)),
+		goka.WithConsumerGroupBuilder(goka.DefaultConsumerGroupBuilder),
 	)
 	if err != nil {
 		log.Fatalf("error creating processor: %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan bool)
+
 	go func() {
 		defer close(done)
 		if err = p.Run(ctx); err != nil {
