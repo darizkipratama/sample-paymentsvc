@@ -17,6 +17,7 @@ type NewPaymentRequest struct {
 	Status        string
 	PaymentMethod string
 	RequestDate   time.Time
+	ExpireDate    time.Time
 }
 
 func processNewPaymentRequest(jsonMessage string) {
@@ -37,9 +38,5 @@ func processNewPaymentRequest(jsonMessage string) {
 
 	db := database.GetInstance()
 	db.Create(&transactionPools)
-
-}
-
-func ValidateTransferRequest(TransferReq string) {
 
 }

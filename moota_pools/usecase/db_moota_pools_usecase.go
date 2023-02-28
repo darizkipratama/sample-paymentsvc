@@ -5,7 +5,6 @@ import (
 	mootapools "ahsan_payverificator/moota_pools"
 	"ahsan_payverificator/moota_pools/dto"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -31,10 +30,10 @@ func (m *mootaPoolUsecase) PostNewMutation(ctx echo.Context) error {
 	for _, data := range *dataBinds {
 		var newModel models.MootaPools
 		parseDate, _ := time.Parse("2022-02-22", data.Date)
-		parseAmount, _ := strconv.ParseUint(data.Amount, 2, 0)
+		// parseAmount, _ := strconv.ParseUint(data.Amount, 2, 0)
 		newModel.MutationDate = parseDate
 		newModel.MutationId = data.MutationId
-		newModel.Amount = uint(parseAmount)
+		newModel.Amount = data.Amount
 		newModel.MutationTypes = data.Types
 		newModel.Token = data.Token
 		newModel.Descriptions = data.Descriptions

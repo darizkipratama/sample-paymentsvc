@@ -1,17 +1,17 @@
 package main
 
 import (
-	"ahsan_payverificator/businesslayer"
 	"ahsan_payverificator/database"
 	mootapoolsRepo "ahsan_payverificator/moota_pools/repository"
 	mootapoolsUsecase "ahsan_payverificator/moota_pools/usecase"
 	"ahsan_payverificator/routes"
+	transactionPoolRepo "ahsan_payverificator/transaction_pools/repository"
+	transactionPoolUsecase "ahsan_payverificator/transaction_pools/usecase"
 	"fmt"
 	"log"
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
-	"github.com/lovoo/goka"
 )
 
 func main() {
@@ -36,11 +36,16 @@ func main() {
 
 	//initializatio of repository
 	mootapoolRepo := mootapoolsRepo.NewDbMootaRepository(db)
-
+	transactionPoolRepo := transactionPoolRepo.NewDbTransactionPoolRepository(db)
 	//initializaiton of usecase
 	mootapoolusecase := mootapoolsUsecase.NewDbMootaPoolUsecase(mootapoolRepo)
+	transactionPoolUsecase := transactionPoolUsecase.NewDbTransactionPoolUsecase(transactionPoolRepo)
 
-	routes.DefineApiRoute(api, mootapoolusecase)
+	routes.DefineApiRoute(api,
+		mootapoolusecase,
+		transactionPoolUsecase,
+	)
+
 	server := echo.New()
 	server.Any("/*", func(c echo.Context) (err error) {
 		req := c.Request()
@@ -53,13 +58,13 @@ func main() {
 	})
 
 	//Kafka Initialization
-	var requestInbox goka.Stream
-	var ahsanGroup goka.Group
+	// var requestInbox goka.Stream
+	// var ahsanGroup goka.Group
 
-	requestInbox = "request-payment-in"
-	ahsanGroup = "ahsan-payment"
+	// requestInbox = "request-payment-in"
+	// ahsanGroup = "ahsan-payment"
 
-	go businesslayer.RunProcessor(requestInbox, ahsanGroup)
+	// go businesslayer.RunProcessor(requestInbox, ahsanGroup)
 	server.Logger.Fatal(server.Start(":1200"))
 
 }
