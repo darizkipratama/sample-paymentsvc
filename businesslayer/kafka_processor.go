@@ -2,7 +2,6 @@ package businesslayer
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -12,27 +11,28 @@ import (
 	"github.com/lovoo/goka/codec"
 
 	"ahsan_payverificator/config"
+	"ahsan_payverificator/transaction_pools/delivery/kafka"
 )
 
 // var tmc *goka.TopicManagerConfig
 
 func RunProcessor(topic goka.Stream, group goka.Group, init chan struct{}, tmc *goka.TopicManagerConfig) {
-	cb := func(ctx goka.Context, msg interface{}) {
-		// var message string
-		if val := ctx.Value(); val != nil {
-			log.Debug("Received: %s", msg.(string))
-		}
-		fmt.Println("Received: %s", msg.(string))
-		// processNewPaymentRequest(msg.(string))
-		// log.Info("Processed New Message Request: %s", message)
-	}
+	// cb := func(ctx goka.Context, msg interface{}) {
+	// 	// var message string
+	// 	if val := ctx.Value(); val != nil {
+	// 		log.Debug("Received: %s", msg.(string))
+	// 	}
+	// 	fmt.Println("Received: %s", msg.(string))
+	// 	// processNewPaymentRequest(msg.(string))
+	// 	// log.Info("Processed New Message Request: %s", message)
+	// }
 
 	config := config.KafkaNew().(*config.KafkaConfig)
 
 	log.Debug("Define Group")
 
 	g := goka.DefineGroup(group,
-		goka.Input(topic, new(codec.String), cb),
+		goka.Input(topic, new(codec.String), kafka.ProcessPendingTransactionPools),
 		goka.Persist(new(codec.String)),
 	)
 

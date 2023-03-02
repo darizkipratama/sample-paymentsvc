@@ -1,7 +1,94 @@
 package kafka
 
-import "github.com/lovoo/goka"
+import (
+	"ahsan_payverificator/database"
+	"ahsan_payverificator/models"
+	"encoding/json"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/lovoo/goka"
+	uuid "github.com/satori/go.uuid"
+	"gorm.io/gorm"
+)
 
 func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
+	var dtoObj []models.MootaPools
+	con := database.GetInstance()
+	if val := ctx.Value(); val != nil {
+		log.Fatal("Starting Consuming")
+	}
+	err := json.Unmarshal([]byte(msg.(string)), &dtoObj)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+	for _, data := range dtoObj {
+		var tempData models.TransactionPools
+		var findWallet models.AhsanWallets
+		amountMutation := data.Amount
+		test := con.Where("expired_date >= ? and price = ?", time.Now(), amountMutation).Find(&tempData)
+		if test != nil {
+			fmt.Print(test)
+		}
+		if tempData.ID != uuid.Nil {
+			payType := tempData.TransactionTyps
+			con.First(&findWallet, "customer_id=?", tempData.CustomerId)
+			if payType == "top-up-wallet" {
+				err := internalProcessLedger(con, 1, amountMutation, findWallet.ID, tempData.ID)
+				if err != nil {
+					log.Fatal(err.Error())
+				}
+			}
+		}
+	}
+}
 
+func internalProcessLedger(conn *gorm.DB, typeTransaction int,
+	amount uint, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID) error {
+	var (
+		transType string
+		transDesc string
+	)
+
+	if typeTransaction == 1 {
+		transType = "Dr"
+		transDesc = "Topup Wallet"
+	} else {
+		transType = "Cr"
+		transDesc = "Payment Deducted From Wallet"
+	}
+
+	conn.Transaction(func(tx *gorm.DB) error {
+		if err1 := tx.Create(&models.AhsanWalletTransactions{
+			TransactionDate: time.Now(),
+			TransactionType: transType,
+			TransactionDesc: transDesc,
+			Amount:          amount,
+			AhsanWalletID:   ahsanWalletId,
+		}).Error; err1 != nil {
+			return err1
+		}
+
+		if transType == "Dr" {
+			if err2 := tx.Model(&models.AhsanWallets{}).Where("id=?", ahsanWalletId).Update("balance", gorm.Expr("balance+?", amount)).Error; err2 != nil {
+				return err2
+			}
+		} else {
+			if err2 := tx.Model(&models.AhsanWallets{}).Where("id=?", ahsanWalletId).Update("balance", gorm.Expr("balance-?", amount)).Error; err2 != nil {
+				return err2
+			}
+		}
+
+		if err3 := tx.Model(&models.TransactionPools{}).Where("id=?", transactionPoolId).Updates(map[string]interface{}{
+			"checking_date":      time.Now(),
+			"transaction_status": "done",
+		}).Error; err3 != nil {
+			return err3
+		}
+
+		return nil
+	})
+
+	return nil
 }
