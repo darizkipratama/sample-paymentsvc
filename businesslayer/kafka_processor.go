@@ -28,8 +28,11 @@ func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerCo
 	// }
 	var requestInbox goka.Stream
 	var topupInbox goka.Stream
+	var transactionInbox goka.Stream
+
 	requestInbox = "request-payment-in"
 	topupInbox = "request-topup-out"
+	transactionInbox = "request-transaction-out"
 
 	config := config.KafkaNew().(*config.KafkaConfig)
 
@@ -38,6 +41,7 @@ func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerCo
 	g := goka.DefineGroup(group,
 		goka.Input(requestInbox, new(codec.String), kafka.ProcessPendingTransactionPools),
 		goka.Input(topupInbox, new(codec.String), kafka.ProcessTopupIntoTransactionPools),
+		goka.Input(transactionInbox, new(codec.String), kafka.ProcessTopupIntoTransactionPools),
 		goka.Persist(new(codec.String)),
 	)
 

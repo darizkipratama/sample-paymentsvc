@@ -14,6 +14,34 @@ import (
 	"gorm.io/gorm"
 )
 
+func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
+	var dtoTransaction dto.NewTransactionRequest
+	var findWallet models.AhsanWallets
+	newTransactionPools := models.TransactionPools{
+		CustomerId:        dtoTransaction.CustomerId,
+		Price:             dtoTransaction.Price,
+		AhsanId:           dtoTransaction.Id,
+		TransactionTyps:   "pay-by-wallet",
+		TransactionDate:   time.Now(),
+		TransactionStatus: "unchecked",
+	}
+
+	con := database.GetInstance()
+	if val := ctx.Value(); val != nil {
+		log.Fatal("Starting Consuming")
+	}
+	err := json.Unmarshal([]byte(msg.(string)), &dtoTransaction)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+	con.Create(newTransactionPools)
+	con.First(&findWallet, "customer_id=?", dtoTransaction.CustomerId)
+	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+}
+
 func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoTopup dto.NewTopupRequest
 	con := database.GetInstance()
@@ -48,7 +76,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 		var tempData models.TransactionPools
 		var findWallet models.AhsanWallets
 		amountMutation := data.Amount
-		test := con.Where("expired_date >= ? and price = ? and transaction_status !=", time.Now(), amountMutation, "done").Find(&tempData)
+		test := con.Where("expired_date >= ? and price = ? and transaction_status !=?", time.Now(), amountMutation, "done").Find(&tempData)
 		if test != nil {
 			fmt.Print(test)
 		}
