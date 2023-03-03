@@ -3,6 +3,7 @@ package kafka
 import (
 	"ahsan_payverificator/database"
 	"ahsan_payverificator/models"
+	"ahsan_payverificator/transaction_pools/dto"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -12,6 +13,26 @@ import (
 	uuid "github.com/satori/go.uuid"
 	"gorm.io/gorm"
 )
+
+func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
+	var dtoTopup dto.NewTopupRequest
+	con := database.GetInstance()
+	if val := ctx.Value(); val != nil {
+		log.Fatal("Starting Consuming")
+	}
+	err := json.Unmarshal([]byte(msg.(string)), &dtoTopup)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+	con.Create(&models.TransactionPools{
+		CustomerId:        dtoTopup.CustomerId,
+		Price:             dtoTopup.Price,
+		ExpiredDate:       dtoTopup.ExpiredAt,
+		TransactionTyps:   "top-up-wallet",
+		TransactionDate:   time.Now(),
+		TransactionStatus: "unchecked",
+	})
+}
 
 func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoObj []models.MootaPools
@@ -27,7 +48,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 		var tempData models.TransactionPools
 		var findWallet models.AhsanWallets
 		amountMutation := data.Amount
-		test := con.Where("expired_date >= ? and price = ?", time.Now(), amountMutation).Find(&tempData)
+		test := con.Where("expired_date >= ? and price = ? and transaction_status !=", time.Now(), amountMutation, "done").Find(&tempData)
 		if test != nil {
 			fmt.Print(test)
 		}

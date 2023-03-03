@@ -16,7 +16,7 @@ import (
 
 // var tmc *goka.TopicManagerConfig
 
-func RunProcessor(topic goka.Stream, group goka.Group, init chan struct{}, tmc *goka.TopicManagerConfig) {
+func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerConfig) {
 	// cb := func(ctx goka.Context, msg interface{}) {
 	// 	// var message string
 	// 	if val := ctx.Value(); val != nil {
@@ -26,13 +26,18 @@ func RunProcessor(topic goka.Stream, group goka.Group, init chan struct{}, tmc *
 	// 	// processNewPaymentRequest(msg.(string))
 	// 	// log.Info("Processed New Message Request: %s", message)
 	// }
+	var requestInbox goka.Stream
+	var topupInbox goka.Stream
+	requestInbox = "request-payment-in"
+	topupInbox = "request-topup-out"
 
 	config := config.KafkaNew().(*config.KafkaConfig)
 
 	log.Debug("Define Group")
 
 	g := goka.DefineGroup(group,
-		goka.Input(topic, new(codec.String), kafka.ProcessPendingTransactionPools),
+		goka.Input(requestInbox, new(codec.String), kafka.ProcessPendingTransactionPools),
+		goka.Input(topupInbox, new(codec.String), kafka.ProcessTopupIntoTransactionPools),
 		goka.Persist(new(codec.String)),
 	)
 

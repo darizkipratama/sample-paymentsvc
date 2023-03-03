@@ -63,9 +63,11 @@ func main() {
 	//Kafka Initialization
 	var tmc *goka.TopicManagerConfig
 	var requestInbox goka.Stream
+	var topupInbox goka.Stream
 	var ahsanGroup goka.Group
 
 	requestInbox = "request-payment-in"
+	topupInbox = "request-topup-out"
 	ahsanGroup = "ahsan-payment"
 	config := config.KafkaNew().(*config.KafkaConfig)
 
@@ -78,14 +80,16 @@ func main() {
 	}
 	defer tm.Close()
 
-	err = tm.EnsureStreamExists(string(requestInbox), 8)
-	if err != nil {
-		log.Printf("Error creating kafka topic %s: %v", requestInbox, err)
+	for _, topicName := range []string{string(requestInbox), string(topupInbox)} {
+		err = tm.EnsureStreamExists(topicName, 1)
+		if err != nil {
+			log.Printf("Error creating kafka topic %s: %v", topicName, err)
+		}
 	}
 
 	init := make(chan struct{})
 
-	go businesslayer.RunProcessor(requestInbox, ahsanGroup, init, tmc)
+	go businesslayer.RunProcessor(ahsanGroup, init, tmc)
 
 	server.Logger.Fatal(server.Start(":1200"))
 
