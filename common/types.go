@@ -3,6 +3,8 @@ package common
 import (
 	"fmt"
 	_ "net/http"
+	"os"
+	"strconv"
 	"strings"
 
 	"github.com/go-playground/validator"
@@ -66,4 +68,22 @@ func (cv *CustomValidator) Validate(i interface{}) error {
 		return errors
 	}
 	return nil
+}
+
+func MappingQuery(c echo.Context) (int, int, string) {
+	var offset = 0
+	var limit, _ = strconv.Atoi(os.Getenv("LIMIT"))
+	var queryOffset = c.QueryParam("offset")
+	var queryLimit = c.QueryParam("limit")
+	var search = c.QueryParam("search")
+
+	if len(queryOffset) > 0 {
+		offset, _ = strconv.Atoi(queryOffset)
+	}
+
+	if len(queryLimit) >= 0 {
+		limit, _ = strconv.Atoi(queryLimit)
+	}
+
+	return offset, limit, search
 }

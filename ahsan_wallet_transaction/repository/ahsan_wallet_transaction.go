@@ -1,0 +1,37 @@
+package repository
+
+import (
+	ahsanWalletTransaction "ahsan_payverificator/ahsan_wallet_transaction"
+	"ahsan_payverificator/models"
+	"time"
+
+	uuid "github.com/satori/go.uuid"
+	"gorm.io/gorm"
+)
+
+type dbAhsanWalletTransactionRepository struct {
+	Conn gorm.DB
+}
+
+func NewDbAhsanWalletTransactionRepository(Db *gorm.DB) ahsanWalletTransaction.Repository {
+	return &dbAhsanWalletTransactionRepository{Conn: *Db}
+}
+func (w *dbAhsanWalletTransactionRepository) Fetch(ahsanWalletId uuid.UUID, startTime time.Time, endStart time.Time, offset int, limit int) (res []*models.AhsanWalletTransactions, err error) {
+	var (
+		data     []*models.AhsanWalletTransactions
+		errFetch error
+	)
+
+	errFetch = w.Conn.Where("transaction_date BETWEEN ? AND ? AND ahsan_wallet_id = ?", startTime, endStart, ahsanWalletId).Offset(offset).Limit(limit).Find(&data).Error
+	return data, errFetch
+}
+
+func (w *dbAhsanWalletTransactionRepository) GetTotalExpense(AhsanWalletId uuid.UUID) (balance uint, err error) {
+	var (
+		totalExpense  uint
+		errGetBalance error
+	)
+
+	errGetBalance = w.Conn.Where("ahsan_wallet_id=? AND transaction_type='Cr'").Select("amount").Find(totalExpense).Error
+	return totalExpense, errGetBalance
+}

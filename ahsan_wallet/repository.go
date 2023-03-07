@@ -3,9 +3,13 @@ package ahsanwallet
 import (
 	"ahsan_payverificator/models"
 
-	"github.com/labstack/echo"
+	uuid "github.com/satori/go.uuid"
 )
 
 type Repository interface {
-	Fetch(c echo.Context, search string, offset int, limit int) (res []*models.AhsanWallets, err error)
+	Fetch(search string, offset int, limit int) (res []*models.AhsanWallets, err error)
+	CreateNew(CustomerId uuid.UUID) (res models.AhsanWallets, err error)
+	IsExists(CustomerId uuid.UUID) (res models.AhsanWallets, err error)
+	GetWalletBalance(AhsanWalletId uuid.UUID) (lastBalance uint, err error)
+	PayWithWallet(AhsanWalletId uuid.UUID, Amount uint) (res models.AhsanWallets, err error)
 }

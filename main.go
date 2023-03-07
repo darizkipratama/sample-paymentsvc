@@ -1,6 +1,10 @@
 package main
 
 import (
+	ahsanWalletRepo "ahsan_payverificator/ahsan_wallet/repository"
+	ahsanWalletUsecase "ahsan_payverificator/ahsan_wallet/usecase"
+	ahsanWalletTransRepo "ahsan_payverificator/ahsan_wallet_transaction/repository"
+	ahsanWalletTransUsecase "ahsan_payverificator/ahsan_wallet_transaction/usecase"
 	"ahsan_payverificator/businesslayer"
 	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
@@ -38,13 +42,19 @@ func main() {
 	// api.Use(middleware.Logger())
 
 	//initializatio of repository
+	ahsanWalletRepo := ahsanWalletRepo.NewDbAhsanWalletRepository(db)
+	ahsanWalletTransRepo := ahsanWalletTransRepo.NewDbAhsanWalletTransactionRepository(db)
 	mootapoolRepo := mootapoolsRepo.NewDbMootaRepository(db)
 	transactionPoolRepo := transactionPoolRepo.NewDbTransactionPoolRepository(db)
 	//initializaiton of usecase
+	ahsanwalletusecase := ahsanWalletUsecase.NewAhsanWalletUsecase(ahsanWalletRepo)
+	ahsanwallettransusecase := ahsanWalletTransUsecase.NewAhsanWalletTransactionUsecase(ahsanWalletTransRepo)
 	mootapoolusecase := mootapoolsUsecase.NewDbMootaPoolUsecase(mootapoolRepo)
 	transactionPoolUsecase := transactionPoolUsecase.NewDbTransactionPoolUsecase(transactionPoolRepo)
 
 	routes.DefineApiRoute(api,
+		ahsanwalletusecase,
+		ahsanwallettransusecase,
 		mootapoolusecase,
 		transactionPoolUsecase,
 	)

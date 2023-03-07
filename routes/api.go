@@ -1,7 +1,12 @@
 package routes
 
 import (
+	ahsanwallet "ahsan_payverificator/ahsan_wallet"
+	ahsanwallettransaction "ahsan_payverificator/ahsan_wallet_transaction"
 	"ahsan_payverificator/common"
+
+	AhsanWalletDelivery "ahsan_payverificator/ahsan_wallet/delivery/http"
+	AhsanWalletTransDelivery "ahsan_payverificator/ahsan_wallet_transaction/delivery/http"
 	mootapools "ahsan_payverificator/moota_pools"
 	MootaPoolsDelivery "ahsan_payverificator/moota_pools/delivery/http"
 	transactionpools "ahsan_payverificator/transaction_pools"
@@ -11,12 +16,16 @@ import (
 )
 
 func DefineApiRoute(e *echo.Echo,
+	awUsecase ahsanwallet.Usecase,
+	atUsecase ahsanwallettransaction.Usecase,
 	mpUsecase mootapools.Usecase,
-	tpUsecase transactionpools.Usecase) {
+	tpUsecase transactionpools.Usecase,
+) {
 	controllers := []common.Controller{
+		AhsanWalletDelivery.AhsanWalletController{AhsanWalletUsecase: awUsecase},
+		AhsanWalletTransDelivery.AhsanWalletTransactionController{AhsanWalletTransUsecase: atUsecase},
 		MootaPoolsDelivery.MootaPoolsController{MPoolUsecase: mpUsecase},
 		TransactionPoolsDelivery.TransactionPoolsController{TPoolsUsecase: tpUsecase},
-		// blogs.BlogsController{},
 	}
 	var routes []common.Route
 	for _, controller := range controllers {

@@ -1,0 +1,83 @@
+package http
+
+import (
+	ahsanwallet "ahsan_payverificator/ahsan_wallet"
+	"ahsan_payverificator/ahsan_wallet/dto"
+	"ahsan_payverificator/common"
+	"net/http"
+
+	"github.com/labstack/echo/v4"
+	uuid "github.com/satori/go.uuid"
+)
+
+type AhsanWalletController struct {
+	AhsanWalletUsecase ahsanwallet.Usecase
+}
+
+func (ctr AhsanWalletController) Routes() []common.Route {
+	return []common.Route{
+		{
+			Method:  echo.POST,
+			Path:    "/create",
+			Handler: ctr.Create,
+		},
+		{
+			Method:  echo.POST,
+			Path:    "/fetch",
+			Handler: ctr.Fetch,
+		},
+		{
+			Method:  echo.GET,
+			Path:    "/get-wallet",
+			Handler: ctr.GetWallet,
+		},
+	}
+}
+
+func (ctr AhsanWalletController) Create(ctx echo.Context) error {
+	var dto = new(dto.NewAhsanWallet)
+	if err := ctx.Bind(dto); err != nil {
+		return ctx.JSON(http.StatusBadRequest, "Request Not Supported")
+	}
+
+	data, err := ctr.AhsanWalletUsecase.CreateWallet(dto.CustomerId)
+
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, err)
+	}
+	return ctx.JSON(http.StatusOK, data)
+}
+
+func (ctr AhsanWalletController) Fetch(ctx echo.Context) error {
+	var offset, limit, search = common.MappingQuery(ctx)
+
+	data, err := ctr.AhsanWalletUsecase.Fetch(search, offset, limit)
+
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, err)
+	}
+	return ctx.JSON(http.StatusOK, data)
+}
+
+func (ctr AhsanWalletController) GetWallet(ctx echo.Context) error {
+	customerId := ctx.QueryParam("customer_id")
+
+	data, err := ctr.AhsanWalletUsecase.IsWalletExisted(uuid.FromStringOrNil(customerId))
+
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, err)
+	}
+	return ctx.JSON(http.StatusOK, data)
+}
+
+func (ctr AhsanWalletController) CheckBalance(ctx echo.Context) error {
+	customerId := ctx.QueryParam("customer_id")
+	walletId := ctx.QueryParam("wallet_id")
+
+	data, err := ctr.AhsanWalletUsecase.CheckWalletBalance(uuid.FromStringOrNil(walletId), uuid.FromStringOrNil(customerId))
+
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, err)
+	}
+	return ctx.JSON(http.StatusOK, data)
+}

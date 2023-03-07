@@ -2,10 +2,12 @@ package ahsanwallettransaction
 
 import (
 	"ahsan_payverificator/models"
+	"time"
 
-	"github.com/labstack/echo"
+	uuid "github.com/satori/go.uuid"
 )
 
 type Repository interface {
-	Fetch(c echo.Context, search string, offset int, limit int) (res []*models.AhsanWalletTransactions, err error)
+	Fetch(ahsanWalletId uuid.UUID, startTime time.Time, endStart time.Time, offset int, limit int) (res []*models.AhsanWalletTransactions, err error)
+	GetTotalExpense(AhsanWalletId uuid.UUID) (balance uint, err error)
 }
