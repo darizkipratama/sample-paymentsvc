@@ -76,7 +76,7 @@ func main() {
 	var topupInbox goka.Stream
 	var transactionInbox goka.Stream
 	var ahsanGroup goka.Group
-
+	//Initialization Channel in-out
 	requestInbox = "request-payment-in"
 	topupInbox = "request-topup-out"
 	transactionInbox = "request-transaction-out"

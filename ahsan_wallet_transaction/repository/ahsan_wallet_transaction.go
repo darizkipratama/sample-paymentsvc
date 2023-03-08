@@ -32,6 +32,11 @@ func (w *dbAhsanWalletTransactionRepository) GetTotalExpense(AhsanWalletId uuid.
 		errGetBalance error
 	)
 
-	errGetBalance = w.Conn.Where("ahsan_wallet_id=? AND transaction_type='Cr'").Select("amount").Find(totalExpense).Error
+	errGetBalance = w.Conn.Model(&models.AhsanWalletTransactions{}).
+		Where("ahsan_wallet_id=? AND transaction_type='Cr'", AhsanWalletId).
+		Select("sum(amount) as total_expense").
+		Group("transaction_type").
+		Group("ahsan_wallet_id").
+		Find(&totalExpense).Error
 	return totalExpense, errGetBalance
 }

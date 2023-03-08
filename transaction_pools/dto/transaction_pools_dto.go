@@ -27,3 +27,8 @@ type NewTransactionRequest struct {
 	CustomerId uuid.UUID `json:"customer_id"`
 	Price      uint      `json:"price"`
 }
+
+type PaymentUpdateDto struct {
+	Id            uuid.UUID
+	PaymentStatus bool
+}

@@ -36,7 +36,7 @@ func (a *dbAhsanWalletRepository) CreateNew(CustomerId uuid.UUID) (res models.Ah
 		Balance:    0,
 	}
 
-	errCreate := a.Conn.Create(data).Error
+	errCreate := a.Conn.Create(&data).Error
 	return data, errCreate
 }
 
@@ -46,7 +46,7 @@ func (a *dbAhsanWalletRepository) IsExists(CustomerId uuid.UUID) (res models.Ahs
 		errIsExist error
 	)
 
-	errIsExist = a.Conn.Where("customer_id = ?", CustomerId).Find(data).Error
+	errIsExist = a.Conn.Where("customer_id = ?", CustomerId).Find(&data).Error
 
 	return data, errIsExist
 }
@@ -57,7 +57,7 @@ func (a *dbAhsanWalletRepository) GetWalletBalance(AhsanWalletId uuid.UUID) (las
 		errGetBalance error
 	)
 
-	errGetBalance = a.Conn.Where("id=?", AhsanWalletId).Select("balance").First(ahsanWallet).Error
+	errGetBalance = a.Conn.Where("id=?", AhsanWalletId).Select("balance").First(&ahsanWallet).Error
 	return ahsanWallet.Balance, errGetBalance
 }
 

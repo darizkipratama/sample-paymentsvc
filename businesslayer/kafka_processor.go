@@ -41,7 +41,7 @@ func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerCo
 	g := goka.DefineGroup(group,
 		goka.Input(requestInbox, new(codec.String), kafka.ProcessPendingTransactionPools),
 		goka.Input(topupInbox, new(codec.String), kafka.ProcessTopupIntoTransactionPools),
-		goka.Input(transactionInbox, new(codec.String), kafka.ProcessTopupIntoTransactionPools),
+		goka.Input(transactionInbox, new(codec.String), kafka.ProcessTransactionIntoTransactionPools),
 		goka.Persist(new(codec.String)),
 	)
 

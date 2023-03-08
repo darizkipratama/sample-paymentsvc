@@ -18,17 +18,17 @@ func (ctr AhsanWalletController) Routes() []common.Route {
 	return []common.Route{
 		{
 			Method:  echo.POST,
-			Path:    "/create",
+			Path:    "/wallet/create",
 			Handler: ctr.Create,
 		},
 		{
-			Method:  echo.POST,
-			Path:    "/fetch",
+			Method:  echo.GET,
+			Path:    "/wallet",
 			Handler: ctr.Fetch,
 		},
 		{
 			Method:  echo.GET,
-			Path:    "/get-wallet",
+			Path:    "/wallet-customer",
 			Handler: ctr.GetWallet,
 		},
 	}

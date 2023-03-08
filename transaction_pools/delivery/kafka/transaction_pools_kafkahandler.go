@@ -1,6 +1,7 @@
 package kafka
 
 import (
+	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
 	"ahsan_payverificator/models"
 	"ahsan_payverificator/transaction_pools/dto"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/lovoo/goka"
+	"github.com/lovoo/goka/codec"
 	uuid "github.com/satori/go.uuid"
 	"gorm.io/gorm"
 )
@@ -40,6 +42,7 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	if err != nil {
 		log.Fatal(err.Error())
 	}
+	runEmitterForUpdateTransactionStatus(dtoTransaction.Id, true)
 }
 
 func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
@@ -91,6 +94,34 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 			}
 		}
 	}
+}
+
+func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) error {
+	var dto = dto.PaymentUpdateDto{
+		Id:            TransactionId,
+		PaymentStatus: Status,
+	}
+	config := config.KafkaNew().(*config.KafkaConfig)
+
+	emiter, err := goka.NewEmitter(config.KafkaBrokers, "update-payment-in", new(codec.String))
+	if err != nil {
+		log.Fatalf("error creating emitter: %v", err)
+	}
+
+	defer emiter.Finish()
+
+	key := time.Now().GoString()
+
+	val, errMarshal := json.Marshal(dto)
+	if errMarshal != nil {
+		fmt.Errorf("error marshalling value %v", errMarshal.Error())
+	}
+	err = emiter.EmitSync(key, string(val))
+	if err != nil {
+		return err
+	}
+	return nil
+
 }
 
 func internalProcessLedger(conn *gorm.DB, typeTransaction int,

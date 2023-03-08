@@ -18,7 +18,7 @@ func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 	return []common.Route{
 		{
 			Method:  echo.POST,
-			Path:    "/fetch",
+			Path:    "/wallet-trx",
 			Handler: ctr.Fetch,
 		},
 		{
@@ -36,7 +36,7 @@ func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, err)
 	}
 
-	data, errFetch := ctr.AhsanWalletTransUsecase.Fetch(queryDto.AhsanWalletId, queryDto.StartTime, queryDto.EndTime, offset, limit)
+	data, errFetch := ctr.AhsanWalletTransUsecase.Fetch(queryDto.AhsanWalletId, queryDto.StartTime.Time, queryDto.EndTime.Time, offset, limit)
 	if errFetch != nil {
 		return ctx.JSON(http.StatusInternalServerError, errFetch)
 	}
