@@ -15,7 +15,7 @@ type KafkaConfig struct {
 func KafkaNew() Kafka {
 	KafkaPartitionData, err := strconv.Atoi(os.Getenv("KAFKA_PARTITION"))
 	if err != nil {
-		KafkaPartitionData = 0
+		KafkaPartitionData = 1
 	}
 	return &KafkaConfig{
 		KafkaBrokers: []string{

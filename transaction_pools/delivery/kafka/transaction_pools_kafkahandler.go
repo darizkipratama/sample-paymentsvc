@@ -19,14 +19,6 @@ import (
 func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoTransaction dto.NewTransactionRequest
 	var findWallet models.AhsanWallets
-	newTransactionPools := models.TransactionPools{
-		CustomerId:        dtoTransaction.CustomerId,
-		Price:             dtoTransaction.Price,
-		AhsanId:           dtoTransaction.Id,
-		TransactionTyps:   "pay-by-wallet",
-		TransactionDate:   time.Now(),
-		TransactionStatus: "unchecked",
-	}
 
 	con := database.GetInstance()
 	if val := ctx.Value(); val != nil {
@@ -36,7 +28,15 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	if err != nil {
 		log.Fatal(err.Error())
 	}
-	con.Create(newTransactionPools)
+	newTransactionPools := models.TransactionPools{
+		CustomerId:        dtoTransaction.CustomerId,
+		Price:             dtoTransaction.Price,
+		AhsanId:           dtoTransaction.Id,
+		TransactionTyps:   "pay-by-wallet",
+		TransactionDate:   time.Now(),
+		TransactionStatus: "unchecked",
+	}
+	con.Create(&newTransactionPools)
 	con.First(&findWallet, "customer_id=?", dtoTransaction.CustomerId)
 	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID)
 	if err != nil {
@@ -101,9 +101,9 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 		Id:            TransactionId,
 		PaymentStatus: Status,
 	}
-	config := config.KafkaNew().(*config.KafkaConfig)
+	configEmitter := config.KafkaNew().(*config.KafkaConfig)
 
-	emiter, err := goka.NewEmitter(config.KafkaBrokers, "update-payment-in", new(codec.String))
+	emiter, err := goka.NewEmitter(configEmitter.KafkaBrokers, "update-payment-in", new(codec.String))
 	if err != nil {
 		log.Fatalf("error creating emitter: %v", err)
 	}
