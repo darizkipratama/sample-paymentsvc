@@ -9,7 +9,7 @@ import (
 type NewPaymentRequest struct {
 	Id            uuid.UUID
 	CustomerId    uuid.UUID
-	Price         uint
+	Price         int
 	Status        string
 	PaymentMethod string
 	RequestDate   time.Time
@@ -18,14 +18,14 @@ type NewPaymentRequest struct {
 
 type NewTopupRequest struct {
 	CustomerId uuid.UUID `json:"customer_id"`
-	Price      uint      `json:"price"`
+	Price      int       `json:"price"`
 	ExpiredAt  time.Time `json:"expired_at"`
 }
 
 type NewTransactionRequest struct {
 	Id         uuid.UUID `json:"id"`
 	CustomerId uuid.UUID `json:"customer_id"`
-	Price      uint      `json:"price"`
+	Price      int       `json:"price"`
 }
 
 type PaymentUpdateDto struct {

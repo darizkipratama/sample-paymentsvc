@@ -25,7 +25,7 @@ func (t *dbTransactionPoolRepository) Store(NewData models.TransactionPools) (Da
 	return NewData, result.Error
 }
 
-func (t *dbTransactionPoolRepository) FindByAmount(Amount uint) (Data models.TransactionPools) {
+func (t *dbTransactionPoolRepository) FindByAmount(Amount int) (Data models.TransactionPools) {
 	var entity = models.TransactionPools{}
 	t.Conn.Where(&models.TransactionPools{Price: Amount}).First(&entity)
 

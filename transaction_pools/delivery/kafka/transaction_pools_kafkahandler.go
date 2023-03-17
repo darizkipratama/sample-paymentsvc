@@ -125,7 +125,7 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 }
 
 func internalProcessLedger(conn *gorm.DB, typeTransaction int,
-	amount uint, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID) error {
+	amount int, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID) error {
 	var (
 		transType string
 		transDesc string

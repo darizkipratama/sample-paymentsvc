@@ -11,6 +11,6 @@ type MootaPools struct {
 	MutationId    string
 	Token         string
 	MutationTypes string
-	Amount        uint
+	Amount        int
 	Descriptions  string
 }

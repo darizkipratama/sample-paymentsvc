@@ -9,6 +9,6 @@ import (
 type AhsanWallets struct {
 	models.Base
 	CustomerId              uuid.UUID `gorm:"index"`
-	Balance                 uint
+	Balance                 int
 	AhsanWalletTransactions []AhsanWalletTransactions `gorm:"foreignKey:AhsanWalletID"`
 }

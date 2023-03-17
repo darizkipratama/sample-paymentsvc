@@ -13,7 +13,7 @@ import (
 type NewPaymentRequest struct {
 	Id            uuid.UUID
 	CustomerId    uuid.UUID
-	Price         uint
+	Price         int
 	Status        string
 	PaymentMethod string
 	RequestDate   time.Time

@@ -51,7 +51,7 @@ func (a *dbAhsanWalletRepository) IsExists(CustomerId uuid.UUID) (res models.Ahs
 	return data, errIsExist
 }
 
-func (a *dbAhsanWalletRepository) GetWalletBalance(AhsanWalletId uuid.UUID) (lastBalance uint, err error) {
+func (a *dbAhsanWalletRepository) GetWalletBalance(AhsanWalletId uuid.UUID) (lastBalance int, err error) {
 	var (
 		ahsanWallet   = models.AhsanWallets{}
 		errGetBalance error
@@ -61,7 +61,7 @@ func (a *dbAhsanWalletRepository) GetWalletBalance(AhsanWalletId uuid.UUID) (las
 	return ahsanWallet.Balance, errGetBalance
 }
 
-func (a *dbAhsanWalletRepository) PayWithWallet(AhsanWalletId uuid.UUID, Amount uint) (res models.AhsanWallets, err error) {
+func (a *dbAhsanWalletRepository) PayWithWallet(AhsanWalletId uuid.UUID, Amount int) (res models.AhsanWallets, err error) {
 	var (
 		ahsanWallet   = models.AhsanWallets{}
 		errGetBalance error

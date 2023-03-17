@@ -29,11 +29,11 @@ func (a *ahsanWalletUsecase) IsWalletExisted(CustomerId uuid.UUID) (res models.A
 	return a.dbAhsanWalletRepo.IsExists(CustomerId)
 }
 
-func (a *ahsanWalletUsecase) CheckWalletBalance(WalletId uuid.UUID, CustomerId uuid.UUID) (balance uint, err error) {
+func (a *ahsanWalletUsecase) CheckWalletBalance(WalletId uuid.UUID, CustomerId uuid.UUID) (balance int, err error) {
 	return a.dbAhsanWalletRepo.GetWalletBalance(WalletId)
 }
 
-func (a *ahsanWalletUsecase) PayWithWallet(CustomerId uuid.UUID, amount uint) (res models.AhsanWallets, err error) {
+func (a *ahsanWalletUsecase) PayWithWallet(CustomerId uuid.UUID, amount int) (res models.AhsanWallets, err error) {
 	findWallet, _ := a.IsWalletExisted(CustomerId)
 	return a.dbAhsanWalletRepo.PayWithWallet(findWallet.ID, amount)
 }

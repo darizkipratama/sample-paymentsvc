@@ -12,6 +12,6 @@ type AhsanWalletTransactions struct {
 	TransactionDate time.Time `gorm:"index"`
 	TransactionType string
 	TransactionDesc string
-	Amount          uint
+	Amount          int
 	AhsanWalletID   uuid.UUID
 }
