@@ -1,6 +1,7 @@
 package kafka
 
 import (
+	"ahsan_payverificator/common"
 	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
 	"ahsan_payverificator/models"
@@ -127,8 +128,9 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 func internalProcessLedger(conn *gorm.DB, typeTransaction int,
 	amount int, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID) error {
 	var (
-		transType string
-		transDesc string
+		transType   string
+		transDesc   string
+		ahsanWallet models.AhsanWallets
 	)
 
 	if typeTransaction == 1 {
@@ -150,14 +152,19 @@ func internalProcessLedger(conn *gorm.DB, typeTransaction int,
 			return err1
 		}
 
+		tx.Select("balance").First(ahsanWallet, ahsanWalletId)
+		realBalance, _ := common.DecryBalance(ahsanWallet.Balance)
+
 		if transType == "Dr" {
-			if err2 := tx.Model(&models.AhsanWallets{}).Where("id=?", ahsanWalletId).Update("balance", gorm.Expr("balance+?", amount)).Error; err2 != nil {
-				return err2
-			}
+			realBalance = realBalance + amount
 		} else {
-			if err2 := tx.Model(&models.AhsanWallets{}).Where("id=?", ahsanWalletId).Update("balance", gorm.Expr("balance-?", amount)).Error; err2 != nil {
-				return err2
-			}
+			realBalance = realBalance - amount
+		}
+
+		encBalance, _ := common.EncryBalance(realBalance)
+
+		if err2 := tx.Model(&models.AhsanWallets{}).Where("id=?", ahsanWalletId).Update("balance", encBalance).Error; err2 != nil {
+			return err2
 		}
 
 		if err3 := tx.Model(&models.TransactionPools{}).Where("id=?", transactionPoolId).Updates(map[string]interface{}{

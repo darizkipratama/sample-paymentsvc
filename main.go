@@ -97,7 +97,7 @@ func main() {
 	tmc.Stream.Replication = 1
 	tm, err := goka.NewTopicManager(config.KafkaBrokers, goka.DefaultConfig(), tmc)
 	if err != nil {
-		log.Fatalf("error creating topic manager: %v", tm)
+		log.Fatalf("error creating topic manager: %v", err)
 	}
 	defer tm.Close()
 
