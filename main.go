@@ -5,7 +5,8 @@ import (
 	ahsanWalletUsecase "ahsan_payverificator/ahsan_wallet/usecase"
 	ahsanWalletTransRepo "ahsan_payverificator/ahsan_wallet_transaction/repository"
 	ahsanWalletTransUsecase "ahsan_payverificator/ahsan_wallet_transaction/usecase"
-	"ahsan_payverificator/common"
+	"ahsan_payverificator/businesslayer"
+	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
 	mootapoolsRepo "ahsan_payverificator/moota_pools/repository"
 	mootapoolsUsecase "ahsan_payverificator/moota_pools/usecase"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	"github.com/lovoo/goka"
 )
 
 func main() {
@@ -68,47 +70,47 @@ func main() {
 		return
 	})
 
-	//Enc test
-	test, _ := common.EncryBalance(151200)
-	fmt.Print(test)
-	dec, _ := common.DecryBalance(test)
-	fmt.Print(dec)
+	// //Enc test
+	// test, _ := common.EncryBalance(151200)
+	// fmt.Print(test)
+	// dec, _ := common.DecryBalance(test)
+	// fmt.Print(dec)
 
-	// //Kafka Initialization
-	// var tmc *goka.TopicManagerConfig
-	// var requestInbox goka.Stream
-	// var topupInbox goka.Stream
-	// var transactionInbox goka.Stream
-	// var updatePaymentOutbox goka.Stream
-	// var ahsanGroup goka.Group
-	// //Initialization Channel in-out
-	// requestInbox = "request-payment-in"
-	// topupInbox = "request-topup-out"
-	// transactionInbox = "request-transaction-out"
-	// updatePaymentOutbox = "update-payment-in"
-	// ahsanGroup = "ahsan-payment"
+	//Kafka Initialization
+	var tmc *goka.TopicManagerConfig
+	var requestInbox goka.Stream
+	var topupInbox goka.Stream
+	var transactionInbox goka.Stream
+	var updatePaymentOutbox goka.Stream
+	var ahsanGroup goka.Group
+	//Initialization Channel in-out
+	requestInbox = "request-payment-in"
+	topupInbox = "request-topup-out"
+	transactionInbox = "request-transaction-out"
+	updatePaymentOutbox = "update-payment-in"
+	ahsanGroup = "ahsan-payment"
 
-	// config := config.KafkaNew().(*config.KafkaConfig)
+	config := config.KafkaNew().(*config.KafkaConfig)
 
-	// tmc = goka.NewTopicManagerConfig()
-	// tmc.Table.Replication = 1
-	// tmc.Stream.Replication = 1
-	// tm, err := goka.NewTopicManager(config.KafkaBrokers, goka.DefaultConfig(), tmc)
-	// if err != nil {
-	// 	log.Fatalf("error creating topic manager: %v", tm)
-	// }
-	// defer tm.Close()
+	tmc = goka.NewTopicManagerConfig()
+	tmc.Table.Replication = 1
+	tmc.Stream.Replication = 1
+	tm, err := goka.NewTopicManager(config.KafkaBrokers, goka.DefaultConfig(), tmc)
+	if err != nil {
+		log.Fatalf("error creating topic manager: %v", tm)
+	}
+	defer tm.Close()
 
-	// for _, topicName := range []string{string(requestInbox), string(topupInbox), string(transactionInbox), string(updatePaymentOutbox)} {
-	// 	err = tm.EnsureStreamExists(topicName, 2)
-	// 	if err != nil {
-	// 		log.Printf("Error creating kafka topic %s: %v", topicName, err)
-	// 	}
-	// }
+	for _, topicName := range []string{string(requestInbox), string(topupInbox), string(transactionInbox), string(updatePaymentOutbox)} {
+		err = tm.EnsureStreamExists(topicName, 2)
+		if err != nil {
+			log.Printf("Error creating kafka topic %s: %v", topicName, err)
+		}
+	}
 
-	// init := make(chan struct{})
+	init := make(chan struct{})
 
-	// go businesslayer.RunProcessor(ahsanGroup, init, tmc)
+	go businesslayer.RunProcessor(ahsanGroup, init, tmc)
 
 	server.Logger.Fatal(server.Start(":1200"))
 

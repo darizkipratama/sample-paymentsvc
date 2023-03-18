@@ -2,6 +2,7 @@ package repository
 
 import (
 	ahsanwallets "ahsan_payverificator/ahsan_wallet"
+	"ahsan_payverificator/common"
 	"ahsan_payverificator/models"
 	"time"
 
@@ -31,9 +32,10 @@ func (a *dbAhsanWalletRepository) Fetch(search string, offset int, limit int) (r
 }
 
 func (a *dbAhsanWalletRepository) CreateNew(CustomerId uuid.UUID) (res models.AhsanWallets, err error) {
+	initBalance, _ := common.EncryBalance(0)
 	var data = models.AhsanWallets{
 		CustomerId: CustomerId,
-		Balance:    0,
+		Balance:    initBalance,
 	}
 
 	errCreate := a.Conn.Create(&data).Error
@@ -58,7 +60,8 @@ func (a *dbAhsanWalletRepository) GetWalletBalance(AhsanWalletId uuid.UUID) (las
 	)
 
 	errGetBalance = a.Conn.Where("id=?", AhsanWalletId).Select("balance").First(&ahsanWallet).Error
-	return ahsanWallet.Balance, errGetBalance
+	lastBalance, errGetBalance = common.DecryBalance(ahsanWallet.Balance)
+	return lastBalance, errGetBalance
 }
 
 func (a *dbAhsanWalletRepository) PayWithWallet(AhsanWalletId uuid.UUID, Amount int) (res models.AhsanWallets, err error) {

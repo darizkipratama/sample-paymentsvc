@@ -50,24 +50,45 @@ func (ctr AhsanWalletController) Create(ctx echo.Context) error {
 
 func (ctr AhsanWalletController) Fetch(ctx echo.Context) error {
 	var offset, limit, search = common.MappingQuery(ctx)
+	var fetchDtos []dto.AhsanWalletDto
 
 	data, err := ctr.AhsanWalletUsecase.Fetch(search, offset, limit)
 
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, err)
 	}
-	return ctx.JSON(http.StatusOK, data)
+
+	for _, val := range data {
+		curBalance, _ := common.DecryBalance(val.Balance)
+		fetchDto := dto.AhsanWalletDto{
+			ID:         val.ID,
+			CustomerId: val.CustomerId,
+			Balance:    curBalance,
+			CreatedAt:  val.CreatedAt,
+			UpdatedAt:  val.UpdatedAt,
+			DeletedAt:  *val.DeletedAt,
+		}
+		fetchDtos = append(fetchDtos, fetchDto)
+	}
+
+	return ctx.JSON(http.StatusOK, fetchDtos)
 }
 
 func (ctr AhsanWalletController) GetWallet(ctx echo.Context) error {
 	customerId := ctx.QueryParam("customer_id")
-
+	var fetchDto dto.AhsanWalletDto
 	data, err := ctr.AhsanWalletUsecase.IsWalletExisted(uuid.FromStringOrNil(customerId))
+
+	fetchDto.ID = data.ID
+	fetchDto.CustomerId = data.CustomerId
+	fetchDto.Balance, _ = common.DecryBalance(data.Balance)
+	fetchDto.CreatedAt = data.CreatedAt
+	fetchDto.UpdatedAt = data.UpdatedAt
 
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, err)
 	}
-	return ctx.JSON(http.StatusOK, data)
+	return ctx.JSON(http.StatusOK, fetchDto)
 }
 
 func (ctr AhsanWalletController) CheckBalance(ctx echo.Context) error {

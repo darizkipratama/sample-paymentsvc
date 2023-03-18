@@ -54,5 +54,14 @@ func GetMigrations(db *gorm.DB) *gormigrate.Gormigrate {
 				return tx.Migrator().DropTable("TransactionPools")
 			},
 		},
+		{
+			ID: "20220318172000",
+			Migrate: func(tx *gorm.DB) error {
+				return tx.AutoMigrate(&models.AhsanWallets{})
+			},
+			Rollback: func(tx *gorm.DB) error {
+				return tx.Migrator().DropTable("AhsanWallets")
+			},
+		},
 	})
 }
