@@ -20,6 +20,7 @@ import (
 func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoTransaction dto.NewTransactionRequest
 	var findWallet models.AhsanWallets
+	var intBalance int
 
 	con := database.GetInstance()
 	if val := ctx.Value(); val != nil {
@@ -39,7 +40,11 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	}
 	con.Create(&newTransactionPools)
 	con.First(&findWallet, "customer_id=?", dtoTransaction.CustomerId)
-	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID)
+	if findWallet.Balance == "" {
+		intBalance = 0
+	}
+	intBalance, _ = common.DecryBalance(findWallet.Balance)
+	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID, intBalance)
 	if err != nil {
 		log.Fatal(err.Error())
 	}
@@ -79,6 +84,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 	for _, data := range dtoObj {
 		var tempData models.TransactionPools
 		var findWallet models.AhsanWallets
+		var intBalance int
 		amountMutation := data.Amount
 		test := con.Where("expired_date >= ? and price = ? and transaction_status !=?", time.Now(), amountMutation, "done").Find(&tempData)
 		if test != nil {
@@ -88,7 +94,11 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 			payType := tempData.TransactionTyps
 			con.First(&findWallet, "customer_id=?", tempData.CustomerId)
 			if payType == "top-up-wallet" {
-				err := internalProcessLedger(con, 1, amountMutation, findWallet.ID, tempData.ID)
+				if findWallet.Balance == "" {
+					intBalance = 0
+				}
+				intBalance, _ = common.DecryBalance(findWallet.Balance)
+				err := internalProcessLedger(con, 1, amountMutation, findWallet.ID, tempData.ID, intBalance)
 				if err != nil {
 					log.Fatal(err.Error())
 				}
@@ -126,11 +136,10 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 }
 
 func internalProcessLedger(conn *gorm.DB, typeTransaction int,
-	amount int, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID) error {
+	amount int, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID, ahsanWalletBalance int) error {
 	var (
-		transType   string
-		transDesc   string
-		ahsanWallet models.AhsanWallets
+		transType string
+		transDesc string
 	)
 
 	if typeTransaction == 1 {
@@ -142,6 +151,7 @@ func internalProcessLedger(conn *gorm.DB, typeTransaction int,
 	}
 
 	conn.Transaction(func(tx *gorm.DB) error {
+
 		if err1 := tx.Create(&models.AhsanWalletTransactions{
 			TransactionDate: time.Now(),
 			TransactionType: transType,
@@ -152,16 +162,13 @@ func internalProcessLedger(conn *gorm.DB, typeTransaction int,
 			return err1
 		}
 
-		tx.Select("balance").First(ahsanWallet, ahsanWalletId)
-		realBalance, _ := common.DecryBalance(ahsanWallet.Balance)
-
 		if transType == "Dr" {
-			realBalance = realBalance + amount
+			ahsanWalletBalance = ahsanWalletBalance + amount
 		} else {
-			realBalance = realBalance - amount
+			ahsanWalletBalance = ahsanWalletBalance - amount
 		}
 
-		encBalance, _ := common.EncryBalance(realBalance)
+		encBalance, _ := common.EncryBalance(ahsanWalletBalance)
 
 		if err2 := tx.Model(&models.AhsanWallets{}).Where("id=?", ahsanWalletId).Update("balance", encBalance).Error; err2 != nil {
 			return err2

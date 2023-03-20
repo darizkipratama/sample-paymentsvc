@@ -32,10 +32,9 @@ func (a *dbAhsanWalletRepository) Fetch(search string, offset int, limit int) (r
 }
 
 func (a *dbAhsanWalletRepository) CreateNew(CustomerId uuid.UUID) (res models.AhsanWallets, err error) {
-	initBalance, _ := common.EncryBalance(0)
 	var data = models.AhsanWallets{
 		CustomerId: CustomerId,
-		Balance:    initBalance,
+		Balance:    "",
 	}
 
 	errCreate := a.Conn.Create(&data).Error

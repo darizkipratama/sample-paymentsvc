@@ -3,90 +3,45 @@ package common
 import (
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/rand"
-	"encoding/pem"
-	"fmt"
-	"io/ioutil"
-	"log"
+	"encoding/base64"
 	"strconv"
 )
 
-const (
-	keyFile       = "aes.key"
-	encryptedFile = "aes.enc"
-)
+var cipherKey string = "abc&1*~#^2^#s0^=)^^74b34"
+var bytes = []byte{35, 46, 57, 24, 85, 35, 24, 74, 87, 35, 88, 98, 66, 32, 14, 05}
 
-var cipherKey = []byte("ahsanbalance2023")
-
-func readKey(filename string) ([]byte, error) {
-	key, err := ioutil.ReadFile(filename)
-	if err != nil {
-		return key, err
-	}
-	block, _ := pem.Decode(key)
-	return block.Bytes, nil
-}
-
-func createKey() []byte {
-	genkey := make([]byte, 16)
-	_, err := rand.Read(genkey)
-	if err != nil {
-		log.Fatalf("Failed to read new random key: %s", err)
-	}
-	return genkey
-}
-
-func saveKey(filename string, key []byte) {
-	block := &pem.Block{
-		Type:  "AES KEY",
-		Bytes: key,
-	}
-	err := ioutil.WriteFile(filename, pem.EncodeToMemory(block), 0644)
-	if err != nil {
-		log.Fatalf("Failed in saving key to %s: %s", filename, err)
-	}
-}
-
-func aesKey() []byte {
-	file := fmt.Sprintf(keyFile)
-	key, err := readKey(file)
-	if err != nil {
-		log.Println("Creating a new AES key")
-		key = createKey()
-		saveKey(file, key)
-	}
-	return key
-}
-
-func createCipher() cipher.Block {
-	c, err := aes.NewCipher(aesKey())
-	if err != nil {
-		log.Fatalf("Failed to create the AES cipher: %s", err)
-	}
-	return c
+func encode(b []byte) string {
+	return base64.StdEncoding.EncodeToString(b)
 }
 
 func EncryBalance(input int) (result string, err error) {
-	bytes := []byte(strconv.Itoa(input))
+	bytesInput := []byte(strconv.Itoa(input))
 
-	blockCipher := createCipher()
-	stream := cipher.NewCTR(blockCipher, cipherKey)
-	stream.XORKeyStream(bytes, bytes)
-	err = ioutil.WriteFile(fmt.Sprintf(encryptedFile), bytes, 0644)
+	blockCipher, _ := aes.NewCipher([]byte(cipherKey))
+	cfb := cipher.NewCFBEncrypter(blockCipher, bytes)
+	cipherText := make([]byte, len(bytesInput))
+	cfb.XORKeyStream(cipherText, bytesInput)
+	return encode(cipherText), nil
+}
+
+func decode(s string) []byte {
+	data, err := base64.StdEncoding.DecodeString(s)
 	if err != nil {
-		log.Fatalf("Writing encryption file: %s", err)
-	} else {
-		fmt.Printf("Message encrypted in file: %s\n\n", encryptedFile)
+		panic(err)
 	}
-
-	return string(bytes), err
+	return data
 }
 
 func DecryBalance(encry string) (balance int, err error) {
-	s := []byte(encry)
-	blockCipher := createCipher()
-	stream := cipher.NewCTR(blockCipher, cipherKey)
-	stream.XORKeyStream(s, s)
-	result, err := strconv.Atoi(string(s))
-	return result, err
+	block, err := aes.NewCipher([]byte(cipherKey))
+	if err != nil {
+		panic(err)
+	}
+	cipherText := decode(encry)
+	cfb := cipher.NewCFBDecrypter(block, bytes)
+	plainText := make([]byte, len(cipherText))
+	cfb.XORKeyStream(plainText, cipherText)
+
+	returnValue, _ := strconv.Atoi(string(plainText))
+	return returnValue, nil
 }

@@ -6,6 +6,7 @@ import (
 	ahsanWalletTransRepo "ahsan_payverificator/ahsan_wallet_transaction/repository"
 	ahsanWalletTransUsecase "ahsan_payverificator/ahsan_wallet_transaction/usecase"
 	"ahsan_payverificator/businesslayer"
+	"ahsan_payverificator/common"
 	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
 	mootapoolsRepo "ahsan_payverificator/moota_pools/repository"
@@ -70,11 +71,11 @@ func main() {
 		return
 	})
 
-	// //Enc test
+	//Enc test
 	// test, _ := common.EncryBalance(151200)
 	// fmt.Print(test)
-	// dec, _ := common.DecryBalance(test)
-	// fmt.Print(dec)
+	dec, _ := common.DecryBalance("OTDiaxo=")
+	fmt.Print(dec)
 
 	//Kafka Initialization
 	var tmc *goka.TopicManagerConfig
