@@ -22,7 +22,7 @@ func (w *dbAhsanWalletTransactionRepository) Fetch(ahsanWalletId uuid.UUID, star
 		errFetch error
 	)
 
-	errFetch = w.Conn.Where("transaction_date BETWEEN ? AND ? AND ahsan_wallet_id = ?", startTime, endStart, ahsanWalletId).Offset(offset).Limit(limit).Find(&data).Error
+	errFetch = w.Conn.Where("TO_CHAR(transaction_date,'YYYY-MM-DD HH24:MI:SS') >= ? AND TO_CHAR(transaction_date,'YYYY-MM-DD HH24:MI:SS') <= ? AND ahsan_wallet_id = ?", startTime.String(), endStart.String(), ahsanWalletId).Offset(offset).Limit(limit).Find(&data).Error
 	return data, errFetch
 }
 
