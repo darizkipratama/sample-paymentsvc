@@ -18,7 +18,7 @@ type Base struct {
 
 // BeforeCreate will set a UUID rather than numeric ID.
 func (base *Base) BeforeCreate(scope *gorm.DB) (err error) {
-	base.ID = uuid.NewV4()
+	base.ID, _ = uuid.NewV4()
 	base.CreatedAt = time.Now()
 
 	if base.ID == uuid.Nil {
