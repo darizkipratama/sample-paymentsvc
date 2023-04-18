@@ -71,6 +71,35 @@ func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	})
 }
 
+func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
+	var dtoCancelation dto.NewCancelRequest
+	var findWallet models.AhsanWallets
+
+	con := database.GetInstance()
+	if val := ctx.Value(); val != nil {
+		log.Fatal("Starting Consuming")
+	}
+	err := json.Unmarshal([]byte(msg.(string)), &dtoCancelation)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+	newTransactionPools := models.TransactionPools{
+		CustomerId:        dtoCancelation.CustomerId,
+		Price:             dtoCancelation.Price,
+		AhsanId:           dtoCancelation.Id,
+		TransactionTyps:   "cancel-payment",
+		TransactionDate:   time.Now(),
+		TransactionStatus: "unchecked",
+	}
+	con.Create(&newTransactionPools)
+	con.First(&findWallet, "customer_id=?", dtoCancelation.CustomerId)
+	intBalance, _ := common.DecryBalance(findWallet.Balance)
+	err = internalProcessLedger(con, 2, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
+	if err != nil {
+		log.Fatal(err.Error())
+	}
+}
+
 func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoObj []models.MootaPools
 	con := database.GetInstance()

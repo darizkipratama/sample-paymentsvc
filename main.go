@@ -15,6 +15,7 @@ import (
 	transactionPoolUsecase "ahsan_payverificator/transaction_pools/usecase"
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
@@ -76,15 +77,17 @@ func main() {
 	//Kafka Initialization
 	var tmc *goka.TopicManagerConfig
 	var requestInbox goka.Stream
+	var cancelInbox goka.Stream
 	var topupInbox goka.Stream
 	var transactionInbox goka.Stream
 	var updatePaymentOutbox goka.Stream
 	var ahsanGroup goka.Group
 	//Initialization Channel in-out
-	requestInbox = "request-payment-in"
-	topupInbox = "request-topup-out"
-	transactionInbox = "request-transaction-out"
-	updatePaymentOutbox = "update-payment-in"
+	requestInbox = goka.Stream(os.Getenv("REQUESTINBOX"))
+	cancelInbox = goka.Stream(os.Getenv("CANCELINBOX"))
+	topupInbox = goka.Stream(os.Getenv("TOPUPINBOX"))
+	transactionInbox = goka.Stream(os.Getenv("TRANSACTIONINBOX"))
+	updatePaymentOutbox = goka.Stream(os.Getenv("UPDATEPAYMENTOUTBOX"))
 	ahsanGroup = "ahsan-payment"
 	config := config.KafkaNew().(*config.KafkaConfig)
 	tmc = goka.NewTopicManagerConfig()
@@ -95,7 +98,8 @@ func main() {
 		log.Fatalf("error creating topic manager: %v", err)
 	}
 	defer tm.Close()
-	for _, topicName := range []string{string(requestInbox), string(topupInbox), string(transactionInbox), string(updatePaymentOutbox)} {
+	for _, topicName := range []string{string(requestInbox), string(topupInbox), string(cancelInbox),
+		string(transactionInbox), string(updatePaymentOutbox)} {
 		err = tm.EnsureStreamExists(topicName, 2)
 		if err != nil {
 			log.Printf("Error creating kafka topic %s: %v", topicName, err)

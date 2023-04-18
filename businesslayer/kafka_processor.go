@@ -14,18 +14,7 @@ import (
 	"ahsan_payverificator/transaction_pools/delivery/kafka"
 )
 
-// var tmc *goka.TopicManagerConfig
-
 func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerConfig) {
-	// cb := func(ctx goka.Context, msg interface{}) {
-	// 	// var message string
-	// 	if val := ctx.Value(); val != nil {
-	// 		log.Debug("Received: %s", msg.(string))
-	// 	}
-	// 	fmt.Println("Received: %s", msg.(string))
-	// 	// processNewPaymentRequest(msg.(string))
-	// 	// log.Info("Processed New Message Request: %s", message)
-	// }
 	var requestInbox goka.Stream
 	var topupInbox goka.Stream
 	var transactionInbox goka.Stream
