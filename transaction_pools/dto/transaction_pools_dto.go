@@ -28,6 +28,13 @@ type NewTransactionRequest struct {
 	Price      int       `json:"price"`
 }
 
+type NewCancelRequest struct {
+	Id          uuid.UUID `json:"id"`
+	CustomerId  uuid.UUID `json:"customer_id"`
+	Price       int       `json:"price"`
+	RequestDate time.Time
+}
+
 type PaymentUpdateDto struct {
 	Id            uuid.UUID
 	PaymentStatus bool

@@ -14,25 +14,16 @@ import (
 	"ahsan_payverificator/transaction_pools/delivery/kafka"
 )
 
-// var tmc *goka.TopicManagerConfig
-
 func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerConfig) {
-	// cb := func(ctx goka.Context, msg interface{}) {
-	// 	// var message string
-	// 	if val := ctx.Value(); val != nil {
-	// 		log.Debug("Received: %s", msg.(string))
-	// 	}
-	// 	fmt.Println("Received: %s", msg.(string))
-	// 	// processNewPaymentRequest(msg.(string))
-	// 	// log.Info("Processed New Message Request: %s", message)
-	// }
 	var requestInbox goka.Stream
+	var cancelInbox goka.Stream
 	var topupInbox goka.Stream
 	var transactionInbox goka.Stream
 
-	requestInbox = "request-payment-in"
-	topupInbox = "request-topup-out"
-	transactionInbox = "request-transaction-out"
+	requestInbox = goka.Stream(os.Getenv("REQUESTINBOX"))
+	cancelInbox = goka.Stream(os.Getenv("CANCELINBOX"))
+	topupInbox = goka.Stream(os.Getenv("TOPUPINBOX"))
+	transactionInbox = goka.Stream(os.Getenv("TRANSACTIONINBOX"))
 
 	config := config.KafkaNew().(*config.KafkaConfig)
 
@@ -42,6 +33,7 @@ func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerCo
 		goka.Input(requestInbox, new(codec.String), kafka.ProcessPendingTransactionPools),
 		goka.Input(topupInbox, new(codec.String), kafka.ProcessTopupIntoTransactionPools),
 		goka.Input(transactionInbox, new(codec.String), kafka.ProcessTransactionIntoTransactionPools),
+		goka.Input(cancelInbox, new(codec.String), kafka.ProcessCancelIntoTransactionPools),
 		goka.Persist(new(codec.String)),
 	)
 
