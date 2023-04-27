@@ -94,7 +94,7 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	con.Create(&newTransactionPools)
 	con.First(&findWallet, "customer_id=?", dtoCancelation.CustomerId)
 	intBalance, _ := common.DecryBalance(findWallet.Balance)
-	err = internalProcessLedger(con, 2, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
+	err = internalProcessLedger(con, 1, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
 	if err != nil {
 		log.Fatal(err.Error())
 	}
