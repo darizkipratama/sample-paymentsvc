@@ -4,6 +4,8 @@ import (
 	ahsanWalletTransUsecase "ahsan_payverificator/ahsan_wallet_transaction"
 	"ahsan_payverificator/ahsan_wallet_transaction/dto"
 	"ahsan_payverificator/common"
+	"ahsan_payverificator/middlewares"
+
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -22,9 +24,10 @@ func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 			Handler: ctr.Fetch,
 		},
 		{
-			Method:  echo.GET,
-			Path:    "/get-expense",
-			Handler: ctr.GetExpense,
+			Method:     echo.GET,
+			Path:       "/get-expense",
+			Handler:    ctr.GetExpense,
+			Middleware: []echo.MiddlewareFunc{middlewares.ProcessBearer()},
 		},
 	}
 }
