@@ -2,6 +2,7 @@ package http
 
 import (
 	"ahsan_payverificator/common"
+	"ahsan_payverificator/middlewares"
 	transactionpools "ahsan_payverificator/transaction_pools"
 	"ahsan_payverificator/transaction_pools/dto"
 	"net/http"
@@ -17,9 +18,10 @@ type TransactionPoolsController struct {
 func (controller TransactionPoolsController) Routes() []common.Route {
 	return []common.Route{
 		{
-			Method:  echo.POST,
-			Path:    "/topup-wallet",
-			Handler: controller.TopUpWallet,
+			Method:     echo.POST,
+			Path:       "/topup-wallet",
+			Handler:    controller.TopUpWallet,
+			Middleware: []echo.MiddlewareFunc{middlewares.ProcessBearer()},
 		},
 	}
 }
