@@ -19,9 +19,10 @@ type AhsanWalletTransactionController struct {
 func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 	return []common.Route{
 		{
-			Method:  echo.POST,
-			Path:    "/wallet-trx",
-			Handler: ctr.Fetch,
+			Method:     echo.POST,
+			Path:       "/wallet-trx",
+			Handler:    ctr.Fetch,
+			Middleware: []echo.MiddlewareFunc{middlewares.ProcessBearer()},
 		},
 		{
 			Method:     echo.GET,
