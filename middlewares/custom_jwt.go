@@ -1,7 +1,9 @@
 package middlewares
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -10,10 +12,15 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// type CustomJwt struct {
-// 	Name       string `json:"name"`
-// 	Authorized bool   `json:"authorized"`
-// }
+type CustomerData struct {
+	Id   string `json:id`
+	Name string `json:name`
+}
+
+type JwtResponse struct {
+	Code int          `json:code`
+	Data CustomerData `json:data`
+}
 
 func ProcessBearer() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -33,6 +40,7 @@ func ProcessBearer() echo.MiddlewareFunc {
 }
 
 func fetchCustomerFromAhsanBe(bearer string) error {
+	var jwtData *JwtResponse
 	errEnv := godotenv.Load()
 	if errEnv != nil {
 		log.Fatal("Error Loading Env File")
@@ -49,6 +57,8 @@ func fetchCustomerFromAhsanBe(bearer string) error {
 		return err
 	}
 	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	json.Unmarshal(data, &jwtData)
 	if res.StatusCode != 200 {
 		return errors.New("Unauthorized")
 	}
