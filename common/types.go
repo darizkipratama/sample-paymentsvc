@@ -89,6 +89,11 @@ func MappingQuery(c echo.Context) (int, int, string) {
 	return offset, limit, search
 }
 
+func MappingAhsanContext(c echo.Context) {
+	var customerId = c.da
+	fmt.Print(customerId)
+}
+
 type CustomTime struct {
 	time.Time
 }

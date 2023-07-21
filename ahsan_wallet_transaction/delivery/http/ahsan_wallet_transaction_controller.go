@@ -35,6 +35,7 @@ func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 
 func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
 	var offset, limit, _ = common.MappingQuery(ctx)
+	common.MappingAhsanContext(ctx)
 	var queryDto = new(dto.QueryAhsanWalletTransDto)
 	if err := ctx.Bind(queryDto); err != nil {
 		return ctx.JSON(http.StatusBadRequest, err)
