@@ -1,7 +1,9 @@
 package middlewares
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -10,10 +12,24 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// type CustomJwt struct {
-// 	Name       string `json:"name"`
-// 	Authorized bool   `json:"authorized"`
-// }
+type CustomerData struct {
+	Id   string `json:id`
+	Name string `json:name`
+}
+
+type JwtResponse struct {
+	Code int          `json:code`
+	Data CustomerData `json:data`
+}
+
+type AhsanContext struct {
+	echo.Context
+	CustId string
+}
+
+func (a *AhsanContext) GetCustId() string {
+	return a.CustId
+}
 
 func ProcessBearer() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -21,18 +37,20 @@ func ProcessBearer() echo.MiddlewareFunc {
 			req := c.Request()
 			headers := req.Header
 			token := headers.Get("Authorization")
-			err := fetchCustomerFromAhsanBe(token)
+			err, custData := fetchCustomerFromAhsanBe(token)
+			cc := &AhsanContext{c, custData.Data.Id}
+			cc.Request().Header.Add("CustId", custData.Data.Id)
 			if err != nil {
 				log.Fatal("Invalid Bearer Token")
 				return echo.NewHTTPError(http.StatusUnauthorized, "Invalid Bearer Token")
 			}
-			return nil
+			return next(cc)
 		}
 	}
-
 }
 
-func fetchCustomerFromAhsanBe(bearer string) error {
+func fetchCustomerFromAhsanBe(bearer string) (error, *JwtResponse) {
+	var jwtData *JwtResponse
 	errEnv := godotenv.Load()
 	if errEnv != nil {
 		log.Fatal("Error Loading Env File")
@@ -41,16 +59,18 @@ func fetchCustomerFromAhsanBe(bearer string) error {
 	var client = &http.Client{}
 	req, err := http.NewRequest("GET", apiUrl+"/customer/me", nil)
 	if err != nil {
-		return err
+		return err, jwtData
 	}
 	req.Header.Set("Authorization", bearer)
 	res, err := client.Do(req)
 	if err != nil {
-		return err
+		return err, jwtData
 	}
 	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	json.Unmarshal(data, &jwtData)
 	if res.StatusCode != 200 {
-		return errors.New("Unauthorized")
+		return errors.New("Unauthorized"), jwtData
 	}
-	return nil
+	return nil, jwtData
 }
