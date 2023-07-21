@@ -1,6 +1,7 @@
 package http
 
 import (
+	ahsanWalletUsecase "ahsan_payverificator/ahsan_wallet"
 	ahsanWalletTransUsecase "ahsan_payverificator/ahsan_wallet_transaction"
 	"ahsan_payverificator/ahsan_wallet_transaction/dto"
 	"ahsan_payverificator/common"
@@ -14,6 +15,7 @@ import (
 
 type AhsanWalletTransactionController struct {
 	AhsanWalletTransUsecase ahsanWalletTransUsecase.Usecase
+	AhsanWalletUsecase      ahsanWalletUsecase.Usecase
 }
 
 func (ctr AhsanWalletTransactionController) Routes() []common.Route {
@@ -35,12 +37,16 @@ func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 
 func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
 	var offset, limit, _ = common.MappingQuery(ctx)
-	common.MappingAhsanContext(ctx)
+	custId := ctx.Request().Header.Get("CustId")
 	var queryDto = new(dto.QueryAhsanWalletTransDto)
 	if err := ctx.Bind(queryDto); err != nil {
 		return ctx.JSON(http.StatusBadRequest, err)
 	}
-
+	ahsanwallet, errFetch := ctr.AhsanWalletUsecase.IsWalletExisted(uuid.FromStringOrNil(custId))
+	if errFetch != nil {
+		return ctx.JSON(http.StatusInternalServerError, errFetch)
+	}
+	queryDto.AhsanWalletId = ahsanwallet.ID
 	data, errFetch := ctr.AhsanWalletTransUsecase.Fetch(queryDto.AhsanWalletId, queryDto.StartTime.Time, queryDto.EndTime.Time, offset, limit)
 	if errFetch != nil {
 		return ctx.JSON(http.StatusInternalServerError, errFetch)
@@ -49,13 +55,17 @@ func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
 }
 
 func (ctr AhsanWalletTransactionController) GetExpense(ctx echo.Context) error {
-	var ahsanWalletId = uuid.FromStringOrNil(ctx.QueryParam("ahsan_wallet_id"))
+	custId := ctx.Request().Header.Get("CustId")
+	ahsanwallet, errFetch := ctr.AhsanWalletUsecase.IsWalletExisted(uuid.FromStringOrNil(custId))
+	if errFetch != nil {
+		return ctx.JSON(http.StatusInternalServerError, errFetch)
+	}
 
-	if ahsanWalletId == uuid.Nil {
+	if ahsanwallet.ID == uuid.Nil {
 		return ctx.JSON(http.StatusBadRequest, "null ahsan_wallet_id")
 	}
 
-	data, errGetBalance := ctr.AhsanWalletTransUsecase.GetTotalExpense(ahsanWalletId)
+	data, errGetBalance := ctr.AhsanWalletTransUsecase.GetTotalExpense(ahsanwallet.ID)
 	if errGetBalance != nil {
 		return ctx.JSON(http.StatusInternalServerError, errGetBalance)
 	}

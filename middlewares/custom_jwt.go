@@ -24,7 +24,11 @@ type JwtResponse struct {
 
 type AhsanContext struct {
 	echo.Context
-	AhsanCust *JwtResponse
+	CustId string
+}
+
+func (a *AhsanContext) GetCustId() string {
+	return a.CustId
 }
 
 func ProcessBearer() echo.MiddlewareFunc {
@@ -34,7 +38,8 @@ func ProcessBearer() echo.MiddlewareFunc {
 			headers := req.Header
 			token := headers.Get("Authorization")
 			err, custData := fetchCustomerFromAhsanBe(token)
-			cc := &AhsanContext{c, custData}
+			cc := &AhsanContext{c, custData.Data.Id}
+			cc.Request().Header.Add("CustId", custData.Data.Id)
 			if err != nil {
 				log.Fatal("Invalid Bearer Token")
 				return echo.NewHTTPError(http.StatusUnauthorized, "Invalid Bearer Token")

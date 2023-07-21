@@ -23,7 +23,7 @@ func DefineApiRoute(e *echo.Echo,
 ) {
 	controllers := []common.Controller{
 		AhsanWalletDelivery.AhsanWalletController{AhsanWalletUsecase: awUsecase},
-		AhsanWalletTransDelivery.AhsanWalletTransactionController{AhsanWalletTransUsecase: atUsecase},
+		AhsanWalletTransDelivery.AhsanWalletTransactionController{AhsanWalletTransUsecase: atUsecase, AhsanWalletUsecase: awUsecase},
 		MootaPoolsDelivery.MootaPoolsController{MPoolUsecase: mpUsecase},
 		TransactionPoolsDelivery.TransactionPoolsController{TPoolsUsecase: tpUsecase},
 	}
