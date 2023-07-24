@@ -36,5 +36,5 @@ deploy_development:
     - ssh -v root@194.233.83.2 docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
     - ssh root@194.233.83.2 docker pull "$CI_REGISTRY_IMAGE"
     - ssh root@194.233.83.2 ls -al
-    - ssh root@194.233.83.2 . deployment/payment_svc/importer.sh
+    - ssh root@194.233.83.2 . deployment/payment_svc/prod-importer.sh
     - ssh root@194.233.83.2 microk8s kubectl get pod
