@@ -38,9 +38,11 @@ func ProcessBearer() echo.MiddlewareFunc {
 			headers := req.Header
 			token := headers.Get("Authorization")
 			err, custData := fetchCustomerFromAhsanBe(token)
-			if err != nil && custData != nil {
-				cc := &AhsanContext{c, custData.Data.Id}
-				cc.Request().Header.Add("CustId", custData.Data.Id)
+			if err != nil {
+				cc := &AhsanContext{c, ""}
+				if custData != nil {
+					cc.Request().Header.Add("CustId", custData.Data.Id)
+				}
 				return next(cc)
 			} else {
 				log.Fatal("Not Found Bearer Token")
