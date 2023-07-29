@@ -37,22 +37,22 @@ func ProcessBearer() echo.MiddlewareFunc {
 			req := c.Request()
 			headers := req.Header
 			token := headers.Get("Authorization")
-			err, custData := fetchCustomerFromAhsanBe(token)
+			custData, err := fetchCustomerFromAhsanBe(token)
 			if err != nil {
+				log.Fatal("Not Found Bearer Token")
+				return echo.NewHTTPError(http.StatusUnauthorized, "Not Found Bearer Token")
+			} else {
 				cc := &AhsanContext{c, ""}
 				if custData != nil {
 					cc.Request().Header.Add("CustId", custData.Data.Id)
 				}
 				return next(cc)
-			} else {
-				log.Fatal("Not Found Bearer Token")
-				return echo.NewHTTPError(http.StatusUnauthorized, "Not Found Bearer Token")
 			}
 		}
 	}
 }
 
-func fetchCustomerFromAhsanBe(bearer string) (error, *JwtResponse) {
+func fetchCustomerFromAhsanBe(bearer string) (*JwtResponse, error) {
 	var jwtData *JwtResponse
 	errEnv := godotenv.Load()
 	if errEnv != nil {
@@ -62,18 +62,18 @@ func fetchCustomerFromAhsanBe(bearer string) (error, *JwtResponse) {
 	var client = &http.Client{}
 	req, err := http.NewRequest("GET", apiUrl+"/customer/me", nil)
 	if err != nil {
-		return err, jwtData
+		return jwtData, err
 	}
 	req.Header.Set("Authorization", bearer)
 	res, err := client.Do(req)
 	if err != nil {
-		return err, jwtData
+		return jwtData, err
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(res.Body)
 	json.Unmarshal(data, &jwtData)
 	if res.StatusCode != 200 {
-		return errors.New("Unauthorized"), jwtData
+		return jwtData, errors.New("Unauthorized")
 	}
-	return nil, jwtData
+	return jwtData, nil
 }
