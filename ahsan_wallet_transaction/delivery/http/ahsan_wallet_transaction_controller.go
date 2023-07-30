@@ -36,7 +36,7 @@ func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 }
 
 func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
-	var offset, limit, _ = common.MappingQuery(ctx)
+	var offset, limit, _, sort = common.MappingQuery(ctx)
 	custId := ctx.Request().Header.Get("CustId")
 	var queryDto = new(dto.QueryAhsanWalletTransDto)
 	if err := ctx.Bind(queryDto); err != nil {
@@ -47,7 +47,7 @@ func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
 		return ctx.JSON(http.StatusInternalServerError, errFetch)
 	}
 	queryDto.AhsanWalletId = ahsanwallet.ID
-	data, errFetch := ctr.AhsanWalletTransUsecase.Fetch(queryDto.AhsanWalletId, queryDto.StartTime.Time, queryDto.EndTime.Time, offset, limit)
+	data, errFetch := ctr.AhsanWalletTransUsecase.Fetch(queryDto.AhsanWalletId, queryDto.StartTime.Time, queryDto.EndTime.Time, offset, limit, sort)
 	if errFetch != nil {
 		return ctx.JSON(http.StatusInternalServerError, errFetch)
 	}
