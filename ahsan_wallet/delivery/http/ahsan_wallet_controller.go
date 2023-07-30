@@ -53,7 +53,7 @@ func (ctr AhsanWalletController) Create(ctx echo.Context) error {
 }
 
 func (ctr AhsanWalletController) Fetch(ctx echo.Context) error {
-	var offset, limit, search = common.MappingQuery(ctx)
+	var offset, limit, search, _ = common.MappingQuery(ctx)
 	var fetchDtos []dto.AhsanWalletDto
 
 	data, err := ctr.AhsanWalletUsecase.Fetch(search, offset, limit)

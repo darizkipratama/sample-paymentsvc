@@ -71,12 +71,14 @@ func (cv *CustomValidator) Validate(i interface{}) error {
 	return nil
 }
 
-func MappingQuery(c echo.Context) (int, int, string) {
+func MappingQuery(c echo.Context) (int, int, string, bool) {
 	var offset = 0
+	var sort bool
 	var limit, _ = strconv.Atoi(os.Getenv("LIMIT"))
 	var queryOffset = c.QueryParam("offset")
 	var queryLimit = c.QueryParam("limit")
-	var search = c.QueryParam("search")
+	var querySort = c.QueryParam("sort")
+	var querySearch = c.QueryParam("search")
 
 	if len(queryOffset) > 0 {
 		offset, _ = strconv.Atoi(queryOffset)
@@ -86,7 +88,11 @@ func MappingQuery(c echo.Context) (int, int, string) {
 		limit, _ = strconv.Atoi(queryLimit)
 	}
 
-	return offset, limit, search
+	if len(queryLimit) >= 0 {
+		sort, _ = strconv.ParseBool(querySort)
+	}
+
+	return offset, limit, querySearch, sort
 }
 
 type CustomTime struct {
