@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
@@ -60,7 +61,9 @@ func fetchCustomerFromAhsanBe(bearer string) (*JwtResponse, error) {
 		log.Fatal("Error Loading Env File")
 	}
 	var apiUrl = os.Getenv("AHSAN_URL")
-	var client = &http.Client{}
+	var client = &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}
 	req, err := http.NewRequest("GET", apiUrl+"/customer/me", nil)
 	if err != nil {
 		return jwtData, err
