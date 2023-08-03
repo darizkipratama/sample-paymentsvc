@@ -59,7 +59,7 @@ func runEmitterForEnqueuNewMutations(mutations []models.MootaPools) error {
 
 	emiter, err := goka.NewEmitter(config.KafkaBrokers, inputMutation, new(codec.String))
 	if err != nil {
-		log.Fatalf("error creating emitter: %v", err)
+		log.Print("error creating emitter: %v", err)
 	}
 
 	defer emiter.Finish()

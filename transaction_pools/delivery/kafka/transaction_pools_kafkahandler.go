@@ -24,11 +24,11 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 
 	con := database.GetInstance()
 	if val := ctx.Value(); val != nil {
-		log.Fatal("Starting Consuming")
+		log.Print("Starting Consuming")
 	}
 	err := json.Unmarshal([]byte(msg.(string)), &dtoTransaction)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Print(err.Error())
 	}
 	newTransactionPools := models.TransactionPools{
 		CustomerId:        dtoTransaction.CustomerId,
@@ -46,7 +46,7 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	intBalance, _ = common.DecryBalance(findWallet.Balance)
 	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID, intBalance)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Print(err.Error())
 	}
 	runEmitterForUpdateTransactionStatus(dtoTransaction.Id, true)
 }
@@ -55,11 +55,11 @@ func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoTopup dto.NewTopupRequest
 	con := database.GetInstance()
 	if val := ctx.Value(); val != nil {
-		log.Fatal("Starting Consuming")
+		log.Print("Starting Consuming")
 	}
 	err := json.Unmarshal([]byte(msg.(string)), &dtoTopup)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Print(err.Error())
 	}
 	con.Create(&models.TransactionPools{
 		CustomerId:        dtoTopup.CustomerId,
@@ -77,11 +77,11 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 
 	con := database.GetInstance()
 	if val := ctx.Value(); val != nil {
-		log.Fatal("Starting Consuming")
+		log.Print("Starting Consuming")
 	}
 	err := json.Unmarshal([]byte(msg.(string)), &dtoCancelation)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Print(err.Error())
 	}
 	newTransactionPools := models.TransactionPools{
 		CustomerId:        dtoCancelation.CustomerId,
@@ -96,7 +96,7 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	intBalance, _ := common.DecryBalance(findWallet.Balance)
 	err = internalProcessLedger(con, 1, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Print(err.Error())
 	}
 }
 
@@ -104,11 +104,11 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoObj []models.MootaPools
 	con := database.GetInstance()
 	if val := ctx.Value(); val != nil {
-		log.Fatal("Starting Consuming")
+		log.Print("Starting Consuming")
 	}
 	err := json.Unmarshal([]byte(msg.(string)), &dtoObj)
 	if err != nil {
-		log.Fatal(err.Error())
+		log.Print(err.Error())
 	}
 	for _, data := range dtoObj {
 		var tempData models.TransactionPools
@@ -129,7 +129,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 				intBalance, _ = common.DecryBalance(findWallet.Balance)
 				err := internalProcessLedger(con, 1, amountMutation, findWallet.ID, tempData.ID, intBalance)
 				if err != nil {
-					log.Fatal(err.Error())
+					log.Print(err.Error())
 				}
 			}
 		}
@@ -145,7 +145,7 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 
 	emiter, err := goka.NewEmitter(configEmitter.KafkaBrokers, "update-payment-in", new(codec.String))
 	if err != nil {
-		log.Fatalf("error creating emitter: %v", err)
+		log.Printf("error creating emitter: %v", err)
 	}
 
 	defer emiter.Finish()
@@ -154,7 +154,7 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 
 	val, errMarshal := json.Marshal(dto)
 	if errMarshal != nil {
-		fmt.Errorf("error marshalling value %v", errMarshal.Error())
+		log.Printf("error marshalling value %v", errMarshal.Error())
 	}
 	err = emiter.EmitSync(key, string(val))
 	if err != nil {

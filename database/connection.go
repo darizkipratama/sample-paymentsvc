@@ -26,7 +26,7 @@ func GetInstance() *gorm.DB {
 
 		db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 		if err != nil {
-			log.Fatalf("Could not connect to database :%v", err)
+			log.Print("Could not connect to database :%v", err)
 		}
 		instance = db
 	})
