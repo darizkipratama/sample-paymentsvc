@@ -45,7 +45,7 @@ func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerCo
 		goka.WithConsumerGroupBuilder(goka.DefaultConsumerGroupBuilder),
 	)
 	if err != nil {
-		log.Fatalf("error creating processor: %v", err)
+		log.Printf("error creating processor: %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan bool)
@@ -53,7 +53,7 @@ func RunProcessor(group goka.Group, init chan struct{}, tmc *goka.TopicManagerCo
 	go func() {
 		defer close(done)
 		if err = p.Run(ctx); err != nil {
-			log.Fatalf("error running processor: %v", err)
+			log.Printf("error running processor: %v", err)
 		} else {
 			log.Printf("Processor shutdown cleanly")
 		}

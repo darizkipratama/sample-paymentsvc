@@ -18,8 +18,8 @@ func NewAhsanWalletTransactionUsecase(wt ahsanwallettransaction.Repository) ahsa
 	}
 }
 
-func (wtu *ahsanWalletTransactionUsecase) Fetch(ahsanWalletId uuid.UUID, startTime time.Time, endStart time.Time, offset int, limit int) (res []*models.AhsanWalletTransactions, err error) {
-	return wtu.dbAhsanWalletTransactionRepo.Fetch(ahsanWalletId, startTime, endStart, offset, limit)
+func (wtu *ahsanWalletTransactionUsecase) Fetch(ahsanWalletId uuid.UUID, startTime time.Time, endStart time.Time, offset int, limit int, sort bool) (res []*models.AhsanWalletTransactions, err error) {
+	return wtu.dbAhsanWalletTransactionRepo.Fetch(ahsanWalletId, startTime, endStart, offset, limit, sort)
 }
 
 func (wtu *ahsanWalletTransactionUsecase) GetTotalExpense(ahsanwalletId uuid.UUID) (balance uint, err error) {

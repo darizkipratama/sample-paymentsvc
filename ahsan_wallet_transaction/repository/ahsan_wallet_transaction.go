@@ -16,13 +16,16 @@ type dbAhsanWalletTransactionRepository struct {
 func NewDbAhsanWalletTransactionRepository(Db *gorm.DB) ahsanWalletTransaction.Repository {
 	return &dbAhsanWalletTransactionRepository{Conn: *Db}
 }
-func (w *dbAhsanWalletTransactionRepository) Fetch(ahsanWalletId uuid.UUID, startTime time.Time, endStart time.Time, offset int, limit int) (res []*models.AhsanWalletTransactions, err error) {
+func (w *dbAhsanWalletTransactionRepository) Fetch(ahsanWalletId uuid.UUID, startTime time.Time, endStart time.Time, offset int, limit int, sort bool) (res []*models.AhsanWalletTransactions, err error) {
 	var (
 		data     []*models.AhsanWalletTransactions
 		errFetch error
+		sortDate = "transaction_date asc"
 	)
-
-	errFetch = w.Conn.Where("TO_CHAR(transaction_date,'YYYY-MM-DD HH24:MI:SS') >= ? AND TO_CHAR(transaction_date,'YYYY-MM-DD HH24:MI:SS') <= ? AND ahsan_wallet_id = ?", startTime.String(), endStart.String(), ahsanWalletId).Offset(offset).Limit(limit).Find(&data).Error
+	if sort {
+		sortDate = "transaction_date desc"
+	}
+	errFetch = w.Conn.Where("TO_CHAR(transaction_date,'YYYY-MM-DD HH24:MI:SS') >= ? AND TO_CHAR(transaction_date,'YYYY-MM-DD HH24:MI:SS') <= ? AND ahsan_wallet_id = ?", startTime.String(), endStart.String(), ahsanWalletId).Offset(offset).Limit(limit).Order(sortDate).Find(&data).Error
 	return data, errFetch
 }
 

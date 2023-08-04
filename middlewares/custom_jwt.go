@@ -38,10 +38,10 @@ func ProcessBearer() echo.MiddlewareFunc {
 			req := c.Request()
 			headers := req.Header
 			token := headers.Get("Authorization")
-			log.Println(token)
+			log.Print(token)
 			custData, err := fetchCustomerFromAhsanBe(token)
 			if err != nil {
-				log.Println(err)
+				log.Print(err)
 				return echo.NewHTTPError(http.StatusUnauthorized, "Not Found Bearer Token")
 			} else {
 				cc := &AhsanContext{c, ""}
@@ -58,7 +58,7 @@ func fetchCustomerFromAhsanBe(bearer string) (*JwtResponse, error) {
 	var jwtData *JwtResponse
 	errEnv := godotenv.Load()
 	if errEnv != nil {
-		log.Fatal("Error Loading Env File")
+		log.Print("Error Loading Env File")
 	}
 	var apiUrl = os.Getenv("AHSAN_URL")
 	var client = &http.Client{
