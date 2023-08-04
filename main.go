@@ -24,10 +24,10 @@ import (
 )
 
 func main() {
-	fmt.Println("Loading Ahsan Payment Service")
+	fmt.Print("Loading Ahsan Payment Service")
 	errEnv := godotenv.Load()
 	if errEnv != nil {
-		log.Fatal("Error Loading Env File")
+		log.Print("Error Loading Env File")
 	}
 
 	db := database.GetInstance()
@@ -36,7 +36,7 @@ func main() {
 	errMigration := m.Migrate()
 
 	if errMigration != nil {
-		println("Error In Migrating")
+		log.Print("Error In Migrating")
 	}
 
 	api := echo.New()
@@ -91,22 +91,21 @@ func main() {
 	ahsanGroup = "ahsan-payment"
 	config := config.KafkaNew().(*config.KafkaConfig)
 	tmc = goka.NewTopicManagerConfig()
-	tmc.Table.Replication = 1
-	tmc.Stream.Replication = 1
+	tmc.Table.Replication = 3  //Production : 3; Development : 1
+	tmc.Stream.Replication = 3 //Production : 3; Development : 1
 	tm, err := goka.NewTopicManager(config.KafkaBrokers, goka.DefaultConfig(), tmc)
 	if err != nil {
-		log.Fatalf("error creating topic manager: %v", err)
+		log.Printf("error creating topic manager: %v", err)
 	}
 	defer tm.Close()
 	for _, topicName := range []string{string(requestInbox), string(topupInbox), string(cancelInbox),
 		string(transactionInbox), string(updatePaymentOutbox)} {
-		err = tm.EnsureStreamExists(topicName, 2)
+		err = tm.EnsureStreamExists(topicName, 3)
 		if err != nil {
 			log.Printf("Error creating kafka topic %s: %v", topicName, err)
 		}
 	}
 	init := make(chan struct{})
 	go businesslayer.RunProcessor(ahsanGroup, init, tmc)
-
-	server.Logger.Fatal(server.Start(":1200"))
+	server.Logger.Print(server.Start(":1200"))
 }

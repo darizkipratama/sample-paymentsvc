@@ -26,7 +26,7 @@ func processNewPaymentRequest(jsonMessage string) {
 	errDecode := json.Unmarshal([]byte(jsonMessage), &requestObj)
 
 	if errDecode != nil {
-		log.Fatal(errDecode.Error())
+		log.Print(errDecode.Error())
 	}
 
 	var transactionPools models.TransactionPools
