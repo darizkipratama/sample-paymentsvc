@@ -83,20 +83,32 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	if err != nil {
 		log.Print(err.Error())
 	}
-	newTransactionPools := models.TransactionPools{
-		CustomerId:        dtoCancelation.CustomerId,
-		Price:             dtoCancelation.Price,
-		AhsanId:           dtoCancelation.Id,
-		TransactionTyps:   "cancel-payment",
-		TransactionDate:   time.Now(),
-		TransactionStatus: "unchecked",
+
+	existingCancelTransaction := models.TransactionPools{
+		CustomerId:      dtoCancelation.CustomerId,
+		AhsanId:         dtoCancelation.Id,
+		TransactionTyps: "cancel-payment",
 	}
-	con.Create(&newTransactionPools)
-	con.First(&findWallet, "customer_id=?", dtoCancelation.CustomerId)
-	intBalance, _ := common.DecryBalance(findWallet.Balance)
-	err = internalProcessLedger(con, 1, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
-	if err != nil {
-		log.Print(err.Error())
+
+	con.First(&existingCancelTransaction)
+	if existingCancelTransaction.TransactionStatus != "unchecked" {
+		newTransactionPools := models.TransactionPools{
+			CustomerId:        dtoCancelation.CustomerId,
+			Price:             dtoCancelation.Price,
+			AhsanId:           dtoCancelation.Id,
+			TransactionTyps:   "cancel-payment",
+			TransactionDate:   time.Now(),
+			TransactionStatus: "unchecked",
+		}
+		con.Create(&newTransactionPools)
+		con.First(&findWallet, "customer_id=?", dtoCancelation.CustomerId)
+		intBalance, _ := common.DecryBalance(findWallet.Balance)
+		err = internalProcessLedger(con, 3, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
+		if err != nil {
+			log.Print(err.Error())
+		}
+	} else {
+		log.Printf("Duplicate Cancelation Process For TransactionId : %s", dtoCancelation.Id)
 	}
 }
 
@@ -173,10 +185,13 @@ func internalProcessLedger(conn *gorm.DB, typeTransaction int,
 
 	if typeTransaction == 1 {
 		transType = "Dr"
-		transDesc = "Topup Wallet"
-	} else {
+		transDesc = "Topup Coin"
+	} else if typeTransaction == 2 {
 		transType = "Cr"
-		transDesc = "Payment Deducted From Wallet"
+		transDesc = "Pembayaran Dengan Coin"
+	} else if typeTransaction == 3 {
+		transType = "Dr"
+		transDesc = "Transaksi Yang Dibatalkan"
 	}
 
 	conn.Transaction(func(tx *gorm.DB) error {
