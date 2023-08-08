@@ -2,9 +2,9 @@ package dto
 
 type NewMootaPoolRequest struct {
 	Date         string `json:"date" validate:"required"`
-	MutationId   string `json:"mutation_id"`
+	MutationId   string `json:"mutasi_id"`
 	Amount       int    `json:"amount"`
 	Types        string `json:"type"`
-	Token        string `json:"token"`
+	Token        string `json:"module"`
 	Descriptions string `json:"description"`
 }
