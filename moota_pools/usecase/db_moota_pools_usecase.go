@@ -6,6 +6,7 @@ import (
 	"ahsan_payverificator/moota_pools/dto"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -30,12 +31,14 @@ func (m *mootaPoolUsecase) PostNewMutation(ctx echo.Context) error {
 
 	for _, data := range *dataBinds {
 		var newModel models.MootaPools
+		//var errConv error
 		if data.Types != "D" {
 			parseDate, _ := time.Parse("2022-02-22", data.Date)
-			// parseAmount, _ := strconv.ParseUint(data.Amount, 2, 0)
+			parseAmount, _ := convertStringAmount(data.Amount)
 			newModel.MutationDate = parseDate
 			newModel.MutationId = data.MutationId
-			newModel.Amount, _ = strconv.Atoi(data.Amount)
+			newModel.Amount = parseAmount
+			//log.Printf("error creating processor: %v", errConv)
 			newModel.MutationTypes = data.Types
 			newModel.Token = data.Token
 			newModel.Descriptions = data.Descriptions
@@ -51,4 +54,10 @@ func (m *mootaPoolUsecase) PostNewMutation(ctx echo.Context) error {
 	}
 
 	return nil
+}
+
+func convertStringAmount(amount string) (int, error) {
+	s := strings.Split(amount, ".")
+	return strconv.Atoi(s[0])
+
 }
