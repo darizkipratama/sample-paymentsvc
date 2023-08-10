@@ -13,6 +13,7 @@ import (
 	"ahsan_payverificator/routes"
 	transactionPoolRepo "ahsan_payverificator/transaction_pools/repository"
 	transactionPoolUsecase "ahsan_payverificator/transaction_pools/usecase"
+
 	"fmt"
 	"log"
 	"os"
@@ -70,7 +71,6 @@ func main() {
 		if req.URL.Path[:4] == "/api" {
 			api.ServeHTTP(res, req)
 		}
-
 		return
 	})
 
@@ -91,8 +91,8 @@ func main() {
 	ahsanGroup = "ahsan-payment"
 	config := config.KafkaNew().(*config.KafkaConfig)
 	tmc = goka.NewTopicManagerConfig()
-	tmc.Table.Replication = 3  //Production : 3; Development : 1
-	tmc.Stream.Replication = 3 //Production : 3; Development : 1
+	tmc.Table.Replication = 1  //Production : 3; Development : 1
+	tmc.Stream.Replication = 1 //Production : 3; Development : 1
 	tm, err := goka.NewTopicManager(config.KafkaBrokers, goka.DefaultConfig(), tmc)
 	if err != nil {
 		log.Printf("error creating topic manager: %v", err)
