@@ -90,8 +90,8 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 		TransactionTyps: "cancel-payment",
 	}
 
-	con.First(&existingCancelTransaction)
-	if existingCancelTransaction.TransactionStatus != "unchecked" {
+	res := con.First(&existingCancelTransaction)
+	if res.RowsAffected < 1 {
 		newTransactionPools := models.TransactionPools{
 			CustomerId:        dtoCancelation.CustomerId,
 			Price:             dtoCancelation.Price,
