@@ -73,6 +73,7 @@ func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 
 func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoCancelation dto.NewCancelRequest
+	var existingCancelTransaction models.TransactionPools
 	var findWallet models.AhsanWallets
 
 	con := database.GetInstance()
@@ -84,13 +85,7 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 		log.Print(err.Error())
 	}
 
-	existingCancelTransaction := models.TransactionPools{
-		CustomerId:      dtoCancelation.CustomerId,
-		AhsanId:         dtoCancelation.Id,
-		TransactionTyps: "cancel-payment",
-	}
-
-	res := con.First(&existingCancelTransaction)
+	res := con.Where("ahsan_id=? AND customer_id=? AND transaction_typs=?", dtoCancelation.Id, dtoCancelation.CustomerId, "cancel-payment").First(&existingCancelTransaction)
 	if res.RowsAffected < 1 {
 		newTransactionPools := models.TransactionPools{
 			CustomerId:        dtoCancelation.CustomerId,
