@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"github.com/lovoo/goka"
@@ -102,6 +103,7 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 		if err != nil {
 			log.Print(err.Error())
 		}
+		runEmitterForUpdateTransactionStatus(dtoCancelation.Id, false)
 	} else {
 		log.Printf("Duplicate Cancelation Process For TransactionId : %s", dtoCancelation.Id)
 	}
@@ -149,8 +151,9 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 		PaymentStatus: Status,
 	}
 	configEmitter := config.KafkaNew().(*config.KafkaConfig)
+	var updatePaymentOutbox = goka.Stream(os.Getenv("UPDATEPAYMENTOUTBOX"))
 
-	emiter, err := goka.NewEmitter(configEmitter.KafkaBrokers, "update-payment-in", new(codec.String))
+	emiter, err := goka.NewEmitter(configEmitter.KafkaBrokers, updatePaymentOutbox, new(codec.String))
 	if err != nil {
 		log.Printf("error creating emitter: %v", err)
 	}
