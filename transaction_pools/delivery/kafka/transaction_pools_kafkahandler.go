@@ -4,11 +4,13 @@ import (
 	"ahsan_payverificator/common"
 	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
+	"ahsan_payverificator/middlewares"
 	"ahsan_payverificator/models"
 	"ahsan_payverificator/transaction_pools/dto"
 	"encoding/json"
 	"fmt"
 	"log"
+
 	"os"
 	"time"
 
@@ -49,7 +51,8 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	if err != nil {
 		log.Print(err.Error())
 	}
-	runEmitterForUpdateTransactionStatus(dtoTransaction.Id, true)
+	middlewares.PutPaymentStatusFrWallet(dtoTransaction.Id)
+	//runEmitterForUpdateTransactionStatus(dtoTransaction.Id, true)
 }
 
 func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {

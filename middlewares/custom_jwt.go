@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"bytes"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	uuid "github.com/satori/go.uuid"
 )
 
 type CustomerData struct {
@@ -38,7 +40,6 @@ func ProcessBearer() echo.MiddlewareFunc {
 			req := c.Request()
 			headers := req.Header
 			token := headers.Get("Authorization")
-			log.Print(token)
 			custData, err := fetchCustomerFromAhsanBe(token)
 			if err != nil {
 				log.Print(err)
@@ -80,4 +81,39 @@ func fetchCustomerFromAhsanBe(bearer string) (*JwtResponse, error) {
 		return jwtData, errors.New("Unauthorized")
 	}
 	return jwtData, nil
+}
+
+func getAdminToken() (token string) {
+	errEnv := godotenv.Load()
+	if errEnv != nil {
+		log.Print("Error Loading Env File")
+	}
+	var apiUrl = os.Getenv("AHSAN_URL")
+	var client = &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}
+
+	postBody := []byte(`{"username":"` + os.Getenv("AHSAN_ADMIN") + `","password":"` + os.Getenv("AHSAN_PASS") + `"}`)
+	req, err := http.NewRequest("POST", apiUrl+"/login-user", bytes.NewBuffer(postBody))
+	if err != nil {
+		return ""
+	}
+
+	res, err := client.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	log.Print(data)
+	//json.Unmarshal(data, &jwtData)
+	if res.StatusCode != 200 {
+		return ""
+	}
+	return ""
+}
+
+func PutPaymentStatusFrWallet(transactionId uuid.UUID) {
+	var token = getAdminToken()
+	log.Print(token)
 }
