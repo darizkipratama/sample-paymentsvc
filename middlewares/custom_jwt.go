@@ -30,6 +30,11 @@ type AhsanContext struct {
 	CustId string
 }
 
+type AhsanAdminResponse struct {
+	Id    string `json:id`
+	Token string `json:token`
+}
+
 func (a *AhsanContext) GetCustId() string {
 	return a.CustId
 }
@@ -84,6 +89,7 @@ func fetchCustomerFromAhsanBe(bearer string) (*JwtResponse, error) {
 }
 
 func getAdminToken() (token string) {
+	var adminToken *AhsanAdminResponse
 	errEnv := godotenv.Load()
 	if errEnv != nil {
 		log.Print("Error Loading Env File")
@@ -105,15 +111,37 @@ func getAdminToken() (token string) {
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(res.Body)
-	log.Print(data)
-	//json.Unmarshal(data, &jwtData)
+	json.Unmarshal(data, &adminToken)
 	if res.StatusCode != 200 {
 		return ""
 	}
-	return ""
+	return adminToken.Token
 }
 
 func PutPaymentStatusFrWallet(transactionId uuid.UUID) {
 	var token = getAdminToken()
 	log.Print(token)
+	errEnv := godotenv.Load()
+	if errEnv != nil {
+		log.Print("Error Loading Env File")
+	}
+	var apiUrl = os.Getenv("AHSAN_URL")
+	var client = &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}
+	req, err := http.NewRequest("PUT", apiUrl+"/transaction/"+transactionId.String()+"/set-paid", nil)
+	if err != nil {
+		log.Printf("Error Create Request %s", err)
+	}
+	req.Header.Set("Authorization Bearer", token)
+	res, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error PUT Request %s", err)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	log.Print(data)
+	if res.StatusCode != 200 {
+		log.Printf("Error Failed To Update Transaction Id : %s", transactionId.String())
+	}
 }
