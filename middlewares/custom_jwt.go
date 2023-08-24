@@ -101,6 +101,7 @@ func getAdminToken() (token string) {
 
 	postBody := []byte(`{"username":"` + os.Getenv("AHSAN_ADMIN") + `","password":"` + os.Getenv("AHSAN_PASS") + `"}`)
 	req, err := http.NewRequest("POST", apiUrl+"/login-user", bytes.NewBuffer(postBody))
+	req.Header.Set("Content-Type", "application/json; charset=UTF-8")
 	if err != nil {
 		return ""
 	}
@@ -129,11 +130,11 @@ func PutPaymentStatusFrWallet(transactionId uuid.UUID) {
 	var client = &http.Client{
 		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
 	}
-	req, err := http.NewRequest("PUT", apiUrl+"/transaction/"+transactionId.String()+"/set-paid", nil)
+	req, err := http.NewRequest("PUT", apiUrl+"/admin/transaction/"+transactionId.String()+"/set-paid", nil)
 	if err != nil {
 		log.Printf("Error Create Request %s", err)
 	}
-	req.Header.Set("Authorization Bearer", token)
+	req.Header.Set("Authorization", "Bearer "+token)
 	res, err := client.Do(req)
 	if err != nil {
 		log.Printf("Error PUT Request %s", err)
