@@ -81,5 +81,14 @@ func GetMigrations(db *gorm.DB) *gormigrate.Gormigrate {
 				return nil
 			},
 		},
+		{
+			ID: "20230817112001",
+			Migrate: func(tx *gorm.DB) error {
+				return tx.Migrator().AddColumn(&models.TransactionPools{}, "AhsanTrackingNo")
+			},
+			Rollback: func(tx *gorm.DB) error {
+				return tx.Migrator().DropColumn(&models.TransactionPools{}, "AhsanTrackingNo")
+			},
+		},
 	})
 }

@@ -17,4 +17,5 @@ type TransactionPools struct {
 	ExpiredDate       time.Time
 	CheckingDate      time.Time
 	TransactionStatus string `gorm:"index"`
+	AhsanTrackingNo   string
 }

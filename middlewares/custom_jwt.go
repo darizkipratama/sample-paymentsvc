@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"bytes"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	uuid "github.com/satori/go.uuid"
 )
 
 type CustomerData struct {
@@ -28,6 +30,11 @@ type AhsanContext struct {
 	CustId string
 }
 
+type AhsanAdminResponse struct {
+	Id    string `json:id`
+	Token string `json:token`
+}
+
 func (a *AhsanContext) GetCustId() string {
 	return a.CustId
 }
@@ -38,7 +45,6 @@ func ProcessBearer() echo.MiddlewareFunc {
 			req := c.Request()
 			headers := req.Header
 			token := headers.Get("Authorization")
-			log.Print(token)
 			custData, err := fetchCustomerFromAhsanBe(token)
 			if err != nil {
 				log.Print(err)
@@ -80,4 +86,63 @@ func fetchCustomerFromAhsanBe(bearer string) (*JwtResponse, error) {
 		return jwtData, errors.New("Unauthorized")
 	}
 	return jwtData, nil
+}
+
+func getAdminToken() (token string) {
+	var adminToken *AhsanAdminResponse
+	errEnv := godotenv.Load()
+	if errEnv != nil {
+		log.Print("Error Loading Env File")
+	}
+	var apiUrl = os.Getenv("AHSAN_URL")
+	var client = &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}
+
+	postBody := []byte(`{"username":"` + os.Getenv("AHSAN_ADMIN") + `","password":"` + os.Getenv("AHSAN_PASS") + `"}`)
+	req, err := http.NewRequest("POST", apiUrl+"/login-user", bytes.NewBuffer(postBody))
+	req.Header.Set("Content-Type", "application/json; charset=UTF-8")
+	if err != nil {
+		return ""
+	}
+
+	res, err := client.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	json.Unmarshal(data, &adminToken)
+	if res.StatusCode != 200 {
+		return ""
+	}
+	return adminToken.Token
+}
+
+func PutPaymentStatusFrWallet(transactionId uuid.UUID) {
+	var token = getAdminToken()
+	log.Print(token)
+	errEnv := godotenv.Load()
+	if errEnv != nil {
+		log.Print("Error Loading Env File")
+	}
+	var apiUrl = os.Getenv("AHSAN_URL")
+	var client = &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}
+	req, err := http.NewRequest("PUT", apiUrl+"/admin/transaction/"+transactionId.String()+"/set-paid", nil)
+	if err != nil {
+		log.Printf("Error Create Request %s", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error PUT Request %s", err)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	log.Print(data)
+	if res.StatusCode != 200 {
+		log.Printf("Error Failed To Update Transaction Id : %s", transactionId.String())
+	}
 }
