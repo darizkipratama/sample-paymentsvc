@@ -4,11 +4,13 @@ import (
 	"ahsan_payverificator/common"
 	"ahsan_payverificator/config"
 	"ahsan_payverificator/database"
+	"ahsan_payverificator/middlewares"
 	"ahsan_payverificator/models"
 	"ahsan_payverificator/transaction_pools/dto"
 	"encoding/json"
 	"fmt"
 	"log"
+
 	"os"
 	"time"
 
@@ -38,6 +40,7 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 		TransactionTyps:   "pay-by-wallet",
 		TransactionDate:   time.Now(),
 		TransactionStatus: "unchecked",
+		AhsanTrackingNo:   dtoTransaction.AhsanRef,
 	}
 	con.Create(&newTransactionPools)
 	con.First(&findWallet, "customer_id=?", dtoTransaction.CustomerId)
@@ -45,11 +48,12 @@ func ProcessTransactionIntoTransactionPools(ctx goka.Context, msg interface{}) {
 		intBalance = 0
 	}
 	intBalance, _ = common.DecryBalance(findWallet.Balance)
-	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID, intBalance)
+	err = internalProcessLedger(con, 2, dtoTransaction.Price, findWallet.ID, newTransactionPools.ID, intBalance, dtoTransaction.AhsanRef)
 	if err != nil {
 		log.Print(err.Error())
 	}
-	runEmitterForUpdateTransactionStatus(dtoTransaction.Id, true)
+	middlewares.PutPaymentStatusFrWallet(dtoTransaction.Id)
+
 }
 
 func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
@@ -75,6 +79,7 @@ func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoCancelation dto.NewCancelRequest
 	var existingCancelTransaction models.TransactionPools
+	var existingPaymentTransaction models.TransactionPools
 	var findWallet models.AhsanWallets
 
 	con := database.GetInstance()
@@ -85,9 +90,12 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	if err != nil {
 		log.Print(err.Error())
 	}
-
+	//01 Cancelation cannot be processed twice
 	res := con.Where("ahsan_id=? AND customer_id=? AND transaction_typs=?", dtoCancelation.Id, dtoCancelation.CustomerId, "cancel-payment").First(&existingCancelTransaction)
-	if res.RowsAffected < 1 {
+	//02 Cancelation MUST have payment based on TRANSACTION_ID parameter
+	res_payment := con.Where("ahsan_id=? AND customer_id=? AND transaction_typs=?", dtoCancelation.Id, dtoCancelation.CustomerId, "cancel-payment").First(&existingPaymentTransaction)
+
+	if res.RowsAffected < 1 && res_payment.RowsAffected == 1 {
 		newTransactionPools := models.TransactionPools{
 			CustomerId:        dtoCancelation.CustomerId,
 			Price:             dtoCancelation.Price,
@@ -95,15 +103,16 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 			TransactionTyps:   "cancel-payment",
 			TransactionDate:   time.Now(),
 			TransactionStatus: "unchecked",
+			AhsanTrackingNo:   dtoCancelation.AhsanRef,
 		}
 		con.Create(&newTransactionPools)
 		con.First(&findWallet, "customer_id=?", dtoCancelation.CustomerId)
 		intBalance, _ := common.DecryBalance(findWallet.Balance)
-		err = internalProcessLedger(con, 3, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance)
+		err = internalProcessLedger(con, 3, dtoCancelation.Price, findWallet.ID, newTransactionPools.ID, intBalance, dtoCancelation.AhsanRef)
 		if err != nil {
 			log.Print(err.Error())
 		}
-		runEmitterForUpdateTransactionStatus(dtoCancelation.Id, false)
+
 	} else {
 		log.Printf("Duplicate Cancelation Process For TransactionId : %s", dtoCancelation.Id)
 	}
@@ -136,7 +145,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 					intBalance = 0
 				}
 				intBalance, _ = common.DecryBalance(findWallet.Balance)
-				err := internalProcessLedger(con, 1, amountMutation, findWallet.ID, tempData.ID, intBalance)
+				err := internalProcessLedger(con, 1, amountMutation, findWallet.ID, tempData.ID, intBalance, "")
 				if err != nil {
 					log.Print(err.Error())
 				}
@@ -175,7 +184,7 @@ func runEmitterForUpdateTransactionStatus(TransactionId uuid.UUID, Status bool) 
 }
 
 func internalProcessLedger(conn *gorm.DB, typeTransaction int,
-	amount int, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID, ahsanWalletBalance int) error {
+	amount int, ahsanWalletId uuid.UUID, transactionPoolId uuid.UUID, ahsanWalletBalance int, ahsanRef string) error {
 	var (
 		transType string
 		transDesc string
@@ -186,10 +195,10 @@ func internalProcessLedger(conn *gorm.DB, typeTransaction int,
 		transDesc = "Topup Coin"
 	} else if typeTransaction == 2 {
 		transType = "Cr"
-		transDesc = "Pembayaran Dengan Coin"
+		transDesc = "Pembayaran " + ahsanRef + " Dengan Coin"
 	} else if typeTransaction == 3 {
 		transType = "Dr"
-		transDesc = "Transaksi Yang Dibatalkan"
+		transDesc = "Transaksi " + ahsanRef + " Yang Dibatalkan"
 	}
 
 	conn.Transaction(func(tx *gorm.DB) error {
