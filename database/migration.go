@@ -81,5 +81,23 @@ func GetMigrations(db *gorm.DB) *gormigrate.Gormigrate {
 				return nil
 			},
 		},
+		{
+			ID: "20230817112001",
+			Migrate: func(tx *gorm.DB) error {
+				if errDrop := tx.Exec("DROP INDEX idx_ahsan_wallets_customer_id").Error; errDrop != nil {
+					return errDrop
+				}
+				if err := tx.Exec("CREATE UNIQUE INDEX idx_ahsan_wallets_customer_id ON ahsan_wallets(customer_id)").Error; err != nil {
+					return err
+				}
+				return nil
+			},
+			Rollback: func(tx *gorm.DB) error {
+				if err := tx.Exec("DROP INDEX idx_unique_customerId_ahsanwallets").Error; err != nil {
+					return err
+				}
+				return nil
+			},
+		},
 	})
 }

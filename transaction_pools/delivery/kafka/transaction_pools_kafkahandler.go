@@ -78,6 +78,7 @@ func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	var dtoCancelation dto.NewCancelRequest
 	var existingCancelTransaction models.TransactionPools
+	var existingPaymentTransaction models.TransactionPools
 	var findWallet models.AhsanWallets
 
 	con := database.GetInstance()
@@ -88,9 +89,12 @@ func ProcessCancelIntoTransactionPools(ctx goka.Context, msg interface{}) {
 	if err != nil {
 		log.Print(err.Error())
 	}
-
+	//01 Cancelation cannot be processed twice
 	res := con.Where("ahsan_id=? AND customer_id=? AND transaction_typs=?", dtoCancelation.Id, dtoCancelation.CustomerId, "cancel-payment").First(&existingCancelTransaction)
-	if res.RowsAffected < 1 {
+	//02 Cancelation MUST have payment based on TRANSACTION_ID parameter
+	res_payment := con.Where("ahsan_id=? AND customer_id=? AND transaction_typs=?", dtoCancelation.Id, dtoCancelation.CustomerId, "cancel-payment").First(&existingPaymentTransaction)
+
+	if res.RowsAffected < 1 && res_payment.RowsAffected == 1 {
 		newTransactionPools := models.TransactionPools{
 			CustomerId:        dtoCancelation.CustomerId,
 			Price:             dtoCancelation.Price,

@@ -26,12 +26,14 @@ type NewTransactionRequest struct {
 	Id         uuid.UUID `json:"id"`
 	CustomerId uuid.UUID `json:"customer_id"`
 	Price      int       `json:"price"`
+	AhsanRef   string    `json:"ahsan_ref"`
 }
 
 type NewCancelRequest struct {
 	Id          uuid.UUID `json:"id"`
 	CustomerId  uuid.UUID `json:"customer_id"`
 	Price       int       `json:"price"`
+	AhsanRef    string    `json:"ahsan_ref"`
 	RequestDate time.Time
 }
 
