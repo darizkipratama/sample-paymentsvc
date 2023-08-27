@@ -81,7 +81,7 @@ func (ctr AhsanWalletController) Fetch(ctx echo.Context) error {
 func (ctr AhsanWalletController) GetWallet(ctx echo.Context) error {
 	customerId := ctx.QueryParam("customer_id")
 	var fetchDto dto.AhsanWalletDto
-	data, err := ctr.AhsanWalletUsecase.IsWalletExisted(uuid.FromStringOrNil(customerId))
+	data, err := ctr.AhsanWalletUsecase.IsWalletExistedOrCreate(uuid.FromStringOrNil(customerId))
 
 	fetchDto.ID = data.ID
 	fetchDto.CustomerId = data.CustomerId

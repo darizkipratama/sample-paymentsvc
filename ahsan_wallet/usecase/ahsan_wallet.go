@@ -37,3 +37,13 @@ func (a *ahsanWalletUsecase) PayWithWallet(CustomerId uuid.UUID, amount int) (re
 	findWallet, _ := a.IsWalletExisted(CustomerId)
 	return a.dbAhsanWalletRepo.PayWithWallet(findWallet.ID, amount)
 }
+
+func (a *ahsanWalletUsecase) IsWalletExistedOrCreate(CustomerId uuid.UUID) (res models.AhsanWallets) {
+	findWallet, _ := a.IsWalletExisted(CustomerId)
+	if findWallet.ID == uuid.Nil {
+		newWallet, _ := a.CreateWallet(CustomerId)
+		return newWallet
+	} else {
+		return findWallet
+	}
+}
