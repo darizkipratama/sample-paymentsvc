@@ -8,16 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"github.com/lovoo/goka"
 	"github.com/lovoo/goka/codec"
 	"gorm.io/gorm"
-)
-
-var (
-	inputMutation goka.Stream = "request-payment-in"
-	group         goka.Group  = "ahsan-payment"
 )
 
 type dbMootaRepository struct {
@@ -56,8 +52,8 @@ func (m *dbMootaRepository) PostNewMutations(data []models.MootaPools) error {
 
 func runEmitterForEnqueuNewMutations(mutations []models.MootaPools) error {
 	config := config.KafkaNew().(*config.KafkaConfig)
-
-	emiter, err := goka.NewEmitter(config.KafkaBrokers, inputMutation, new(codec.String))
+	mutationChannel := goka.Stream(os.Getenv("REQUESTINBOX"))
+	emiter, err := goka.NewEmitter(config.KafkaBrokers, mutationChannel, new(codec.String))
 	if err != nil {
 		log.Print("error creating emitter: %v", err)
 	}

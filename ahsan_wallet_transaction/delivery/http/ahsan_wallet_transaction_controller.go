@@ -56,7 +56,7 @@ func (ctr AhsanWalletTransactionController) Fetch(ctx echo.Context) error {
 
 func (ctr AhsanWalletTransactionController) GetExpense(ctx echo.Context) error {
 	custId := ctx.Request().Header.Get("CustId")
-	ahsanwallet, errFetch := ctr.AhsanWalletUsecase.IsWalletExisted(uuid.FromStringOrNil(custId))
+	ahsanwallet, errFetch := ctr.AhsanWalletUsecase.IsWalletExistedOrCreate(uuid.FromStringOrNil(custId))
 	if errFetch != nil {
 		return ctx.JSON(http.StatusInternalServerError, errFetch)
 	}
