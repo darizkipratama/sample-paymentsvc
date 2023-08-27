@@ -38,12 +38,12 @@ func (a *ahsanWalletUsecase) PayWithWallet(CustomerId uuid.UUID, amount int) (re
 	return a.dbAhsanWalletRepo.PayWithWallet(findWallet.ID, amount)
 }
 
-func (a *ahsanWalletUsecase) IsWalletExistedOrCreate(CustomerId uuid.UUID) (res models.AhsanWallets) {
+func (a *ahsanWalletUsecase) IsWalletExistedOrCreate(CustomerId uuid.UUID) (res models.AhsanWallets, err error) {
 	findWallet, _ := a.IsWalletExisted(CustomerId)
 	if findWallet.ID == uuid.Nil {
 		newWallet, _ := a.CreateWallet(CustomerId)
-		return newWallet
+		return newWallet, nil
 	} else {
-		return findWallet
+		return findWallet, nil
 	}
 }

@@ -88,7 +88,7 @@ func main() {
 	topupInbox = goka.Stream(os.Getenv("TOPUPINBOX"))
 	transactionInbox = goka.Stream(os.Getenv("TRANSACTIONINBOX"))
 	updatePaymentOutbox = goka.Stream(os.Getenv("UPDATEPAYMENTOUTBOX"))
-	ahsanGroup = "ahsan-payment"
+	ahsanGroup = goka.Group(os.Getenv("KAFKA_GROUP")) //"ahsan-payment"
 	config := config.KafkaNew().(*config.KafkaConfig)
 	tmc = goka.NewTopicManagerConfig()
 	tmc.Table.Replication = 1  //Production : 3; Development : 1
@@ -100,7 +100,7 @@ func main() {
 	defer tm.Close()
 	for _, topicName := range []string{string(requestInbox), string(topupInbox), string(cancelInbox),
 		string(transactionInbox), string(updatePaymentOutbox)} {
-		err = tm.EnsureStreamExists(topicName, 3)
+		err = tm.EnsureStreamExists(topicName, 1)
 		if err != nil {
 			log.Printf("Error creating kafka topic %s: %v", topicName, err)
 		}

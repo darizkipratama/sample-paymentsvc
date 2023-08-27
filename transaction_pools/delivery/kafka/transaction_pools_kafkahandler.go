@@ -139,7 +139,11 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 		}
 		if tempData.ID != uuid.Nil {
 			payType := tempData.TransactionTyps
-			con.First(&findWallet, "customer_id=?", tempData.CustomerId)
+			//con.FirstOrCreate(&findWallet, "customer_id=?", tempData.CustomerId)
+			result := con.Where(models.AhsanWallets{CustomerId: tempData.CustomerId}).
+				Attrs(models.AhsanWallets{CustomerId: tempData.CustomerId}).
+				FirstOrCreate(&findWallet)
+			log.Printf(result.Name())
 			if payType == "top-up-wallet" {
 				if findWallet.Balance == "" {
 					intBalance = 0
