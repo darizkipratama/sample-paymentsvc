@@ -121,7 +121,6 @@ func getAdminToken() (token string) {
 
 func PutPaymentStatusFrWallet(transactionId uuid.UUID) {
 	var token = getAdminToken()
-	log.Print(token)
 	errEnv := godotenv.Load()
 	if errEnv != nil {
 		log.Print("Error Loading Env File")
@@ -144,5 +143,33 @@ func PutPaymentStatusFrWallet(transactionId uuid.UUID) {
 	log.Print(data)
 	if res.StatusCode != 200 {
 		log.Printf("Error Failed To Update Transaction Id : %s", transactionId.String())
+	}
+}
+
+func UpdateTopupStatus(topupId uuid.UUID, status string) {
+	var token = getAdminToken()
+	errEnv := godotenv.Load()
+	if errEnv != nil {
+		log.Print("Error Loading Env File")
+	}
+	var apiUrl = os.Getenv("AHSAN_URL")
+	var client = &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+	}
+
+	req, err := http.NewRequest("POST", apiUrl+"/admin/topup/"+topupId.String()+"/update-status?status="+status, nil)
+	if err != nil {
+		log.Printf("Error Create Request %s", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error PUT Request %s", err)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	log.Print(data)
+	if res.StatusCode != 200 {
+		log.Printf("Error Failed To Update Topup Status Id : %s", topupId.String())
 	}
 }
