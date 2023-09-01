@@ -67,6 +67,7 @@ func ProcessTopupIntoTransactionPools(ctx goka.Context, msg interface{}) {
 		log.Print(err.Error())
 	}
 	con.Create(&models.TransactionPools{
+		AhsanId:           dtoTopup.Id,
 		CustomerId:        dtoTopup.CustomerId,
 		Price:             dtoTopup.Price,
 		ExpiredDate:       dtoTopup.ExpiredAt,
@@ -143,7 +144,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 			result := con.Where(models.AhsanWallets{CustomerId: tempData.CustomerId}).
 				Attrs(models.AhsanWallets{CustomerId: tempData.CustomerId}).
 				FirstOrCreate(&findWallet)
-			log.Printf(result.Name())
+			log.Printf("Created/Found Data: {}", result.Name())
 			if payType == "top-up-wallet" {
 				if findWallet.Balance == "" {
 					intBalance = 0
@@ -153,6 +154,7 @@ func ProcessPendingTransactionPools(ctx goka.Context, msg interface{}) {
 				if err != nil {
 					log.Print(err.Error())
 				}
+				middlewares.UpdateTopupStatus(tempData.AhsanId, "success")
 			}
 		}
 	}

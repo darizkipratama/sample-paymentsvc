@@ -17,6 +17,7 @@ type NewPaymentRequest struct {
 }
 
 type NewTopupRequest struct {
+	Id         uuid.UUID `json:"id"`
 	CustomerId uuid.UUID `json:"customer_id"`
 	Price      int       `json:"price"`
 	ExpiredAt  time.Time `json:"expired_at"`
