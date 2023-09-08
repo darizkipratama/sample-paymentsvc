@@ -27,6 +27,12 @@ func (ctr AhsanWalletTransactionController) Routes() []common.Route {
 			Middleware: []echo.MiddlewareFunc{middlewares.ProcessBearer()},
 		},
 		{
+			Method:     echo.POST,
+			Path:       "/admin/wallet-trx",
+			Handler:    ctr.Fetch,
+			Middleware: []echo.MiddlewareFunc{middlewares.ProcessAdminBearer()},
+		},
+		{
 			Method:     echo.GET,
 			Path:       "/get-expense",
 			Handler:    ctr.GetExpense,
@@ -68,6 +74,19 @@ func (ctr AhsanWalletTransactionController) GetExpense(ctx echo.Context) error {
 	data, errGetBalance := ctr.AhsanWalletTransUsecase.GetTotalExpense(ahsanwallet.ID)
 	if errGetBalance != nil {
 		return ctx.JSON(http.StatusInternalServerError, errGetBalance)
+	}
+	return ctx.JSON(http.StatusOK, data)
+}
+
+func (ctr AhsanWalletTransactionController) FetchByAdmin(ctx echo.Context) error {
+	var offset, limit, _, sort = common.MappingQuery(ctx)
+	var queryDto = new(dto.QueryAhsanWalletTransDto)
+	if err := ctx.Bind(queryDto); err != nil {
+		return ctx.JSON(http.StatusBadRequest, err)
+	}
+	data, errFetch := ctr.AhsanWalletTransUsecase.Fetch(queryDto.AhsanWalletId, queryDto.StartTime.Time, queryDto.EndTime.Time, offset, limit, sort)
+	if errFetch != nil {
+		return ctx.JSON(http.StatusInternalServerError, errFetch)
 	}
 	return ctx.JSON(http.StatusOK, data)
 }

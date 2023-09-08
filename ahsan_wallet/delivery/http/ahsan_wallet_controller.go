@@ -27,7 +27,7 @@ func (ctr AhsanWalletController) Routes() []common.Route {
 			Method:     echo.GET,
 			Path:       "/wallet",
 			Handler:    ctr.Fetch,
-			Middleware: []echo.MiddlewareFunc{middlewares.ProcessBearer()},
+			Middleware: []echo.MiddlewareFunc{middlewares.ProcessAdminBearer()},
 		},
 		{
 			Method:     echo.GET,
