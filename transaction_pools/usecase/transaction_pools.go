@@ -49,7 +49,7 @@ func (t *transactionPoolUsecase) StoreTopUpRequest(Topup dto.NewTopupRequest) (N
 
 	data.Price = Topup.Price
 	data.TransactionDate = time.Now()
-	data.ExpiredDate = time.Now().AddDate(0, 0, 1)
+	data.ExpiredDate = time.Now().Add(24 * time.Hour)
 	data.CustomerId = Topup.CustomerId
 	data.TransactionTyps = "top-up-wallet"
 
